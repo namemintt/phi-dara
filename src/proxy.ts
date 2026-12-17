@@ -9,6 +9,15 @@ const PUBLIC_PATHS = ["/login", "/auth"];
 export async function proxy(request: NextRequest) {
   if (!supabaseConfigured) return NextResponse.next();
 
+  // Supabase falls back to the Site URL ("/?code=…") when the callback URL
+  // isn't on its redirect list. Hand the code to the callback anyway.
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname === "/" && searchParams.has("code")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/callback";
+    return NextResponse.redirect(url);
+  }
+
   let response = NextResponse.next({ request });
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
