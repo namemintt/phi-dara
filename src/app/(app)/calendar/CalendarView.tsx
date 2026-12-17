@@ -8,6 +8,9 @@ import { DateNav, ErrorNote } from "@/components/tasks/DateNav";
 import { TaskList } from "@/components/tasks/TaskList";
 import { useTasks, type TasksApi } from "@/components/tasks/useTasks";
 import { GoogleEventRow } from "@/components/google/GoogleEventRow";
+import { useProfile } from "@/components/ProfileProvider";
+import { useMoney } from "@/components/money/useMoney";
+import { billsInPeriod, formatBaht, monthPeriod, shiftMonth, type BillStatus } from "@/lib/money";
 import { useGoogleEvents } from "@/components/google/useGoogleEvents";
 import type { DayEvent } from "@/lib/google/events";
 import { addDays, addMonths, formatDate, formatTime, monthGrid, sameMonth, weekDays, type DateKey } from "@/lib/dates";
@@ -25,6 +28,7 @@ export function CalendarView() {
 
 function CalendarScreen({ today }: { today: DateKey }) {
   const t = useTranslations("Calendar");
+  const m = useTranslations("Money");
   const [view, setView] = useState<View>("month");
   const [selected, setSelected] = useState<DateKey>(today);
 
@@ -32,6 +36,7 @@ function CalendarScreen({ today }: { today: DateKey }) {
   const api = useTasks(days[0], days[days.length - 1], null);
   const google = useGoogleEvents(days[0], days[days.length - 1]);
   const g = useTranslations("Google");
+  const bills = useBillsByDay(days[0], days[days.length - 1]);
   const byDay = new Map<DateKey, Task[]>();
   for (const task of api.tasks) if (task.date) byDay.set(task.date, [...(byDay.get(task.date) ?? []), task]);
 
@@ -78,6 +83,7 @@ function CalendarScreen({ today }: { today: DateKey }) {
                 day={day}
                 tasks={sortTasks(byDay.get(day) ?? [])}
                 events={google.on(day)}
+                bills={bills.get(day) ?? []}
                 api={api}
                 today={today}
                 selected={day === selected}
@@ -96,6 +102,18 @@ function CalendarScreen({ today }: { today: DateKey }) {
           <TaskList tasks={byDay.get(selected) ?? []} api={api} today={today} date={selected} empty={t("emptyDay")} />
           <AddTaskForm date={selected} onAdd={api.add} />
           <p className="px-2 text-xs text-muted">{t("dragHint")}</p>
+          {(bills.get(selected) ?? []).length > 0 && (
+            <div className="border-t border-line pt-3">
+              <h3 className="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">{m("bills")}</h3>
+              {(bills.get(selected) ?? []).map(({ bill, paid }) => (
+                <Link key={bill.id} href="/money" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-paper">
+                  <span className={`flex-1 truncate ${paid ? "text-muted line-through" : ""}`}>{bill.name}</span>
+                  <span className="font-medium">{formatBaht(bill.amount)}</span>
+                  {paid && <span className="text-xs text-sage">✓ {m("paid")}</span>}
+                </Link>
+              ))}
+            </div>
+          )}
           {google.on(selected).length > 0 && (
             <div className="border-t border-line pt-3">
               <h3 className="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">{g("fromGoogle")}</h3>
@@ -123,6 +141,7 @@ function DayCell({
   day,
   tasks,
   events,
+  bills,
   api,
   today,
   selected,
@@ -133,6 +152,7 @@ function DayCell({
   day: DateKey;
   tasks: Task[];
   events: DayEvent[];
+  bills: BillStatus[];
   api: TasksApi;
   today: DateKey;
   selected: boolean;
@@ -185,6 +205,16 @@ function DayCell({
           {Number(day.slice(8))}
         </span>
         {hasOverdue && <span className="h-1.5 w-1.5 rounded-full bg-clay" title={t("overdueDot")} />}
+        {bills.length > 0 && (
+          <span
+            className={`ml-auto rounded-full px-1.5 text-[11px] font-semibold ${
+              bills.every((b) => b.paid) ? "bg-sage-tint text-sage" : "bg-amber/15 text-amber"
+            }`}
+            title={bills.map((b) => `${b.bill.name} ${formatBaht(b.bill.amount)}`).join(", ")}
+          >
+            ฿
+          </span>
+        )}
       </div>
 
       {/* Phones: dots */}
@@ -231,4 +261,22 @@ function DayCell({
       </ul>
     </div>
   );
+}
+
+/** Monthly bills by the day they fall due, for the days on screen. */
+function useBillsByDay(from: DateKey, to: DateKey) {
+  const profile = useProfile();
+  const startDay = profile?.money_settings?.monthStartDay ?? 1;
+  const first = monthPeriod(from, startDay);
+  const last = monthPeriod(to, startDay);
+  const money = useMoney(first.start, last.end);
+  const map = new Map<DateKey, BillStatus[]>();
+  if (profile && !profile.sections.includes("money")) return map;
+  for (let p = first; p.start <= last.start; p = shiftMonth(p, 1, startDay)) {
+    for (const b of billsInPeriod(money.bills, money.entries, p)) {
+      if (b.due < from || b.due > to) continue;
+      map.set(b.due, [...(map.get(b.due) ?? []), b]);
+    }
+  }
+  return map;
 }
