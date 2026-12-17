@@ -111,7 +111,7 @@ function ProjectsScreen({ today }: { today: DateKey }) {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 [&>*]:min-w-0">
           {list.map((p) => (
             <ProjectCard key={p.id} project={p} tasks={tasks.tasks.filter((x) => x.project_id === p.id)} today={today} />
           ))}

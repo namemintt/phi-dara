@@ -4,17 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Logo } from "./Logo";
-import { BellIcon, LeafIcon, MoonIcon, PlusIcon, SearchIcon, SunIcon } from "./icons";
+import { LeafIcon, MoonIcon, SunIcon } from "./icons";
 import { groupForPath, visibleGroups } from "@/lib/nav";
 import { ProfileMenu } from "./ProfileMenu";
 import { useProfile } from "./ProfileProvider";
 import { TodayLabel } from "./TodayLabel";
+import { QuickAdd } from "./top/QuickAdd";
+import { RemindersPanel } from "./top/RemindersPanel";
+import { SearchPanel } from "./top/SearchPanel";
+import { applyTheme } from "@/lib/theme";
 
 function toggleTheme() {
-  const dark = document.documentElement.classList.toggle("dark");
-  try {
-    localStorage.setItem("theme", dark ? "dark" : "light");
-  } catch {}
+  applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
 }
 
 const iconButton =
@@ -27,7 +28,7 @@ export function TopNav() {
   const active = groupForPath(pathname, navGroups);
 
   return (
-    <header className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-5 sm:px-8">
+    <header className="flex w-full flex-col gap-4 px-4 pt-5 sm:px-8 lg:px-12">
       <div className="flex items-center gap-6">
         <Logo />
         {/* Group pills: hidden on phones, where they move to the bottom bar */}
@@ -53,15 +54,9 @@ export function TopNav() {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <button aria-label={t("search")} className={`${iconButton} hidden sm:flex`}>
-            <SearchIcon />
-          </button>
-          <button aria-label={t("quickAdd")} className={iconButton}>
-            <PlusIcon />
-          </button>
-          <button aria-label={t("reminders")} className={`${iconButton} hidden sm:flex`}>
-            <BellIcon />
-          </button>
+          <SearchPanel className={`${iconButton} hidden sm:flex`} />
+          <QuickAdd className={iconButton} />
+          <RemindersPanel className={iconButton} />
           <button aria-label={t("darkMode")} className={iconButton} onClick={toggleTheme}>
             <MoonIcon />
           </button>

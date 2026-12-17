@@ -11,7 +11,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<div className="h-[118px]" aria-hidden />}>
           <TopNav />
         </Suspense>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-8 sm:px-8 sm:pb-10">{children}</main>
+        <main className="w-full flex-1 px-4 pb-24 pt-8 sm:px-8 sm:pb-10 lg:px-12">{children}</main>
         <Suspense fallback={null}>
           <BottomBar />
         </Suspense>

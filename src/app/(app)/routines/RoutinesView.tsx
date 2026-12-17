@@ -11,7 +11,7 @@ export function RoutinesView() {
   return (
     <SelfCareFrame kind="steps" historyDays={0}>
       {(api, selected) => (
-        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 [&>*]:min-w-0">
+        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 2xl:grid-cols-3 [&>*]:min-w-0">
           {api.routines.map((r) => (
             <RoutineCard key={r.id} routine={r} api={api} date={selected} />
           ))}

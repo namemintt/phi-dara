@@ -1,11 +1,15 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import type { Profile } from "@/lib/profile";
 
+type ProfilePatch = Partial<Pick<Profile, "name" | "sections" | "reminders">>;
+type SaveProfile = (patch: ProfilePatch) => Promise<string | null>;
+
 const ProfileContext = createContext<Profile | null>(null);
+const SaveContext = createContext<SaveProfile>(async () => "Not signed in");
 
 /** Loads the signed-in person's profile once for every page in the app. */
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
@@ -29,7 +33,24 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  return <ProfileContext.Provider value={profile}>{children}</ProfileContext.Provider>;
+  /** Saves changes from Settings; returns an error message, or null. */
+  const save = useCallback<SaveProfile>(
+    async (patch) => {
+      if (!profile) return "Not signed in";
+      const { error } = await createClient().from("profiles").update(patch).eq("id", profile.id);
+      if (error) return error.message;
+      setProfile({ ...profile, ...patch });
+      return null;
+    },
+    [profile],
+  );
+
+  return (
+    <ProfileContext.Provider value={profile}>
+      <SaveContext.Provider value={save}>{children}</SaveContext.Provider>
+    </ProfileContext.Provider>
+  );
 }
 
 export const useProfile = () => useContext(ProfileContext);
+export const useSaveProfile = () => useContext(SaveContext);

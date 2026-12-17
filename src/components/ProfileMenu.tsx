@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -32,6 +33,13 @@ export function ProfileMenu() {
       {open && (
         <div className="absolute right-0 top-13 z-10 min-w-44 rounded-2xl border border-line bg-card p-2 shadow-lg">
           {profile?.name && <p className="px-3 py-2 text-sm font-semibold">{profile.name}</p>}
+          <Link
+            href="/settings"
+            onClick={() => setOpen(false)}
+            className="block w-full rounded-xl px-3 py-2 text-left text-sm text-ink-soft hover:bg-sage-tint"
+          >
+            {t("settings")}
+          </Link>
           <button
             onClick={signOut}
             className="w-full rounded-xl px-3 py-2 text-left text-sm text-ink-soft hover:bg-sage-tint"

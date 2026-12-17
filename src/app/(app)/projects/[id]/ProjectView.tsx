@@ -116,7 +116,7 @@ function ProjectScreen({ project, today }: { project: Project; today: DateKey })
         </section>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] [&>*]:min-w-0">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_420px] [&>*]:min-w-0">
         <section className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-card p-5">
           <div className="flex flex-wrap items-center gap-3 px-1">
             <h2 className="font-semibold">{t("tasks")}</h2>

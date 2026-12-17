@@ -87,8 +87,18 @@ export function TaskRow({ task, api, today, showDate = false, hideProject = fals
             {!hideProject && <ProjectTag projectId={task.project_id} />}
           </span>
         )}
+        {/* On phones the tag sits under the title so the title keeps its room */}
+        {!showDate && !hideProject && task.project_id && (
+          <span className="flex min-w-0 sm:hidden">
+            <ProjectTag projectId={task.project_id} />
+          </span>
+        )}
       </div>
-      {!showDate && !hideProject && <ProjectTag projectId={task.project_id} />}
+      {!showDate && !hideProject && task.project_id && (
+        <span className="hidden min-w-0 shrink sm:flex">
+          <ProjectTag projectId={task.project_id} />
+        </span>
+      )}
       {!showDate && task.time && <span className="shrink-0 text-xs tabular-nums text-muted">{formatTime(task.time)}</span>}
       {isOverdue(task, today) && (
         <button

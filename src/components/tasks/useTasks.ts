@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { DateKey } from "@/lib/dates";
+import { TASKS_CHANGED } from "@/lib/events";
 import { TASK_COLUMNS, sortOrderFor, type Priority, type Task } from "@/lib/tasks";
 
 export type NewTask = {
@@ -63,6 +64,13 @@ export function useTasks(
       cancelled = true;
     };
   }, [supabase, from, to, overdueBefore, projects, reloadKey]);
+
+  // Reload when a task is added elsewhere, such as from Quick add.
+  useEffect(() => {
+    const reload = () => setReloadKey((k) => k + 1);
+    window.addEventListener(TASKS_CHANGED, reload);
+    return () => window.removeEventListener(TASKS_CHANGED, reload);
+  }, []);
 
   const failed = useCallback((message: string) => {
     setError(message);

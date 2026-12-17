@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 // Applies the saved theme before paint so dark mode doesn't flash.
-const themeScript = `try{if(localStorage.getItem('theme')==='dark'){document.documentElement.classList.add('dark')}}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}`;
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();

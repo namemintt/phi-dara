@@ -25,7 +25,7 @@ function Habits({ api, date, today }: { api: SelfCareApi; date: DateKey; today: 
   const met = habits.filter((h) => api.count("habit", h.id, date) >= h.target_per_day).length;
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] [&>*]:min-w-0">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_420px] [&>*]:min-w-0">
       <section className="rounded-[var(--radius-card)] border border-line bg-card p-4">
         <div className="mb-2 flex items-center justify-between px-1">
           <h2 className="font-semibold">{t("habitsTitle")}</h2>

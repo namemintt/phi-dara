@@ -17,7 +17,8 @@
     "darkMode": "Dark mode",
     "profile": "Profile",
     "signOut": "Sign out",
-    "projects": "Projects"
+    "projects": "Projects",
+    "settings": "Settings"
   },
   "Greeting": {
     "morning": "Good morning",
@@ -321,5 +322,74 @@
     "notFound": "This project doesn't exist or was deleted.",
     "loading": "Loading…",
     "hint": "Tasks with a date also show on Today, Tasks and Calendar with a project tag."
+  },
+  "QuickAdd": {
+    "title": "Quick add",
+    "subtitle": "Add a task to any day.",
+    "task": "Task",
+    "placeholder": "What do you need to do?",
+    "date": "Date",
+    "time": "Time",
+    "priority": "Priority",
+    "project": "Project",
+    "add": "Add task",
+    "cancel": "Cancel",
+    "added": "Added to {date}",
+    "addedNoDate": "Added to {project}",
+    "saving": "Saving…",
+    "shortcut": "Press N anywhere to open"
+  },
+  "Search": {
+    "title": "Search",
+    "placeholder": "Search tasks and projects",
+    "tasks": "Tasks",
+    "projects": "Projects",
+    "none": "Nothing matches “{q}”.",
+    "hint": "Type at least 2 letters.",
+    "searching": "Searching…",
+    "done": "Done",
+    "noDate": "No date"
+  },
+  "Reminders": {
+    "title": "Reminders",
+    "today": "Coming up today",
+    "none": "Nothing timed left for today.",
+    "overdue": "{count, plural, one {# task is} other {# tasks are}} overdue",
+    "seeTasks": "Open Tasks",
+    "note": "Phone and email notifications arrive in a later update. Your choices are saved in Settings.",
+    "settings": "Reminder settings",
+    "off": "Reminders for timed tasks are off."
+  },
+  "Settings": {
+    "title": "Settings",
+    "subtitle": "Change what you picked when you joined.",
+    "profile": "Profile",
+    "name": "Your name",
+    "nameHint": "Used in your greeting on Today.",
+    "language": "Language",
+    "languageSoon": "Thai is coming soon.",
+    "sections": "Sections",
+    "sectionsHint": "Turn tabs on or off. Today is always on.",
+    "reminders": "Reminders",
+    "appearance": "Appearance",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "Match device",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "account": "Account",
+    "signOut": "Sign out",
+    "unsaved": "You have unsaved changes."
+  },
+  "Errors": {
+    "title": "Something went wrong",
+    "body": "This page hit a snag. Your data is safe. Try again, or go back to Today.",
+    "retry": "Try again",
+    "home": "Go to Today",
+    "notFoundTitle": "This page drifted off",
+    "notFoundBody": "We couldn't find what you were looking for.",
+    "loading": "Loading…"
   }
 }

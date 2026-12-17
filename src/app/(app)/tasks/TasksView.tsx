@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { AddTaskForm } from "@/components/tasks/AddTaskForm";
 import { DateNav, ErrorNote } from "@/components/tasks/DateNav";
@@ -14,14 +15,17 @@ type View = "day" | "week";
 
 export function TasksView() {
   const today = useToday();
+  // ?date=YYYY-MM-DD opens that day (used by Search and Reminders).
+  const param = useSearchParams().get("date");
+  const start = param && /^\d{4}-\d{2}-\d{2}$/.test(param) ? param : null;
   if (!today) return <div className="h-96" aria-hidden />;
-  return <TasksScreen today={today} />;
+  return <TasksScreen key={start ?? "today"} today={today} start={start ?? today} />;
 }
 
-function TasksScreen({ today }: { today: DateKey }) {
+function TasksScreen({ today, start }: { today: DateKey; start: DateKey }) {
   const t = useTranslations("Tasks");
   const [view, setView] = useState<View>("day");
-  const [selected, setSelected] = useState<DateKey>(today);
+  const [selected, setSelected] = useState<DateKey>(start);
 
   const week = weekDays(selected);
   const from = week[0] < today ? week[0] : today;
@@ -71,7 +75,7 @@ function TasksScreen({ today }: { today: DateKey }) {
       )}
 
       {view === "day" ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] [&>*]:min-w-0">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_420px] [&>*]:min-w-0">
           <section className="rounded-[var(--radius-card)] border border-line bg-card p-4">
             <div className="mb-2 flex items-center justify-between px-2">
               <h2 className="font-semibold">{t("listTitle")}</h2>

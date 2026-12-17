@@ -56,7 +56,7 @@ function CalendarScreen({ today }: { today: DateKey }) {
 
       {api.error && <ErrorNote message={api.error} onClose={api.clearError} />}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] [&>*]:min-w-0">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_420px] [&>*]:min-w-0">
         <div className="self-start overflow-hidden rounded-[var(--radius-card)] border border-line bg-card">
           <div className="grid grid-cols-7 border-b border-line">
             {days.slice(0, 7).map((d) => (
