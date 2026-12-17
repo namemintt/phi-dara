@@ -121,6 +121,6 @@ export function BottomBar() {
 
 function GroupIcon({ group, size }: { group: string; size?: number }) {
   if (group === "day") return <SunIcon size={size} />;
-  if (group === "money") return <WalletIcon size={size} />;
+  if (group === "moneyGoals") return <WalletIcon size={size} />;
   return <LeafIcon size={size} />;
 }

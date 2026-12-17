@@ -1,8 +1,8 @@
 import type { MoneySettings } from "./money";
 
-export type SectionKey = "tasks" | "calendar" | "routines" | "habits" | "money";
+export type SectionKey = "tasks" | "calendar" | "routines" | "habits" | "money" | "goals";
 
-export const ALL_SECTIONS: SectionKey[] = ["tasks", "calendar", "routines", "habits", "money"];
+export const ALL_SECTIONS: SectionKey[] = ["tasks", "calendar", "routines", "habits", "money", "goals"];
 
 export type Reminders = {
   timed: boolean;

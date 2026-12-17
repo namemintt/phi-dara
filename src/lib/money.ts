@@ -21,6 +21,8 @@ export type MoneyEntry = {
   category_id: string | null;
   note: string | null;
   bill_id: string | null;
+  /** money put towards a savings goal */
+  goal_id?: string | null;
 };
 
 export type MoneyBill = {
@@ -35,7 +37,7 @@ export type MoneyBill = {
 export type MoneySettings = { monthStartDay?: number; monthlyBudget?: number | null };
 
 export const CATEGORY_COLUMNS = "id, kind, name, color, monthly_budget, sort_order, archived_at";
-export const ENTRY_COLUMNS = "id, date, kind, amount, category_id, note, bill_id";
+export const ENTRY_COLUMNS = "id, date, kind, amount, category_id, note, bill_id, goal_id";
 export const BILL_COLUMNS = "id, name, amount, category_id, due_day, active";
 
 export const MONEY_COLORS = ROUTINE_COLORS;
@@ -135,12 +137,12 @@ export function totals(entries: MoneyEntry[]) {
   return { income, spent, left: income - spent };
 }
 
-/** Spending per category id ("" for none). */
+/** Spending per category id ("" for none, "goal" for money saved to goals). */
 export function spentByCategory(entries: MoneyEntry[]) {
   const map = new Map<string, number>();
   for (const e of entries) {
     if (e.kind !== "expense") continue;
-    const k = e.category_id ?? "";
+    const k = e.category_id ?? (e.goal_id ? "goal" : "");
     map.set(k, (map.get(k) ?? 0) + e.amount);
   }
   return map;

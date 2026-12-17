@@ -349,6 +349,7 @@ function WhereItWent({
     .filter((r) => r.spent > 0 || r.budget)
     .sort((a, b) => b.spent - a.spent);
   const none = spent.get("") ?? 0;
+  const saved = spent.get("goal") ?? 0;
   const max = Math.max(1, ...rows.map((r) => r.budget ?? r.spent), ...rows.map((r) => r.spent), none);
 
   return (
@@ -359,7 +360,7 @@ function WhereItWent({
           {t("budgets")}
         </button>
       </div>
-      {rows.length === 0 && none === 0 && <p className="text-sm text-muted">{t("nothingSpent")}</p>}
+      {rows.length === 0 && none === 0 && saved === 0 && <p className="text-sm text-muted">{t("nothingSpent")}</p>}
       {rows.map(({ c, spent, budget }) => {
         const over = budget !== null && budget > 0 && spent > budget;
         const width = budget ? Math.min(100, (spent / budget) * 100) : (spent / max) * 100;
@@ -381,6 +382,12 @@ function WhereItWent({
           </div>
         );
       })}
+      {saved > 0 && (
+        <div className="flex justify-between text-sm text-muted">
+          <span>{t("savedToGoals")}</span>
+          <span>{formatBaht(saved)}</span>
+        </div>
+      )}
       {none > 0 && (
         <div className="flex justify-between text-sm text-muted">
           <span>{t("noCategory")}</span>
