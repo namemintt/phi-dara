@@ -1,5 +1,5 @@
-import { PhasePlaceholder } from "@/components/PhasePlaceholder";
+import { CalendarView } from "./CalendarView";
 
 export default function CalendarPage() {
-  return <PhasePlaceholder phase="Phase 1" />;
+  return <CalendarView />;
 }

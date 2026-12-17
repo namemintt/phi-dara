@@ -1,0 +1,153 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { formatDate, formatTime, type DateKey } from "@/lib/dates";
+import { isOverdue, priorityBg, sortOrderFor, type Priority, type Task } from "@/lib/tasks";
+import { PriorityPicker } from "./PriorityPicker";
+import type { TaskPatch, TasksApi } from "./useTasks";
+
+type Props = {
+  task: Task;
+  api: TasksApi;
+  today: DateKey;
+  showDate?: boolean;
+  /** Called when another task is dropped on this row (to reorder). */
+  onDropTask?: (draggedId: string, target: Task) => void;
+};
+
+export function TaskRow({ task, api, today, showDate = false, onDropTask }: Props) {
+  const t = useTranslations("Tasks");
+  const [editing, setEditing] = useState(false);
+  const [over, setOver] = useState(false);
+  const done = Boolean(task.done_at);
+
+  if (editing) return <TaskEditor task={task} api={api} onClose={() => setEditing(false)} />;
+
+  return (
+    <li
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData("text/task-id", task.id);
+        e.dataTransfer.effectAllowed = "move";
+      }}
+      onDragOver={(e) => {
+        if (!onDropTask || !e.dataTransfer.types.includes("text/task-id")) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        setOver(false);
+        const id = e.dataTransfer.getData("text/task-id");
+        if (onDropTask && id && id !== task.id) {
+          e.preventDefault();
+          e.stopPropagation();
+          onDropTask(id, task);
+        }
+      }}
+      className={`group flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-paper ${
+        over ? "border-t-2 border-sage" : "border-t-2 border-transparent"
+      }`}
+    >
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={done}
+        aria-label={done ? t("markUndone") : t("markDone")}
+        onClick={() => api.toggle(task)}
+        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 ${
+          done ? "border-sage bg-sage text-white dark:text-paper" : "border-line hover:border-sage"
+        }`}
+      >
+        {done && (
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" aria-hidden>
+            <path d="M5 12l5 5 9-10" />
+          </svg>
+        )}
+      </button>
+      <span className={`h-2 w-2 shrink-0 rounded-full ${priorityBg[task.priority]}`} title={t(`prio.${task.priority}`)} />
+      <button type="button" onClick={() => setEditing(true)} className="flex min-w-0 flex-1 flex-col text-left">
+        <span className={`truncate text-[15px] ${done ? "text-muted line-through opacity-70" : ""}`}>{task.title}</span>
+        {showDate && (
+          <span className={`text-xs ${isOverdue(task, today) ? "text-clay" : "text-muted"}`}>
+            {formatDate(task.date, { weekday: "short", month: "short", day: "numeric" })}
+            {task.time && ` · ${formatTime(task.time)}`}
+          </span>
+        )}
+      </button>
+      {!showDate && task.time && <span className="shrink-0 text-xs tabular-nums text-muted">{formatTime(task.time)}</span>}
+      {isOverdue(task, today) && (
+        <button
+          type="button"
+          onClick={() => api.moveTo([task.id], today)}
+          className="shrink-0 whitespace-nowrap rounded-full border border-line px-2 py-0.5 text-xs font-medium text-sage hover:border-sage"
+        >
+          {t("moveToToday")}
+        </button>
+      )}
+    </li>
+  );
+}
+
+function TaskEditor({ task, api, onClose }: { task: Task; api: TasksApi; onClose: () => void }) {
+  const t = useTranslations("Tasks");
+  const [title, setTitle] = useState(task.title);
+  const [date, setDate] = useState(task.date);
+  const [time, setTime] = useState(task.time?.slice(0, 5) ?? "");
+  const [priority, setPriority] = useState<Priority>(task.priority);
+
+  function save(e: React.FormEvent) {
+    e.preventDefault();
+    const clean = title.trim();
+    if (!clean) return;
+    const patch: TaskPatch = { title: clean.slice(0, 500), time: time || null, priority };
+    if (date !== task.date) {
+      api.moveTo([task.id], date);
+    } else if (priority !== task.priority) {
+      const sameDay = api.tasks.filter((x) => x.date === date && x.id !== task.id);
+      patch.sort_order = sortOrderFor(priority, sameDay);
+    }
+    api.update(task.id, patch);
+    onClose();
+  }
+
+  const field = "rounded-lg border border-line bg-paper px-2 py-1 text-sm";
+  return (
+    <li className="rounded-xl border border-sage/50 bg-card p-3">
+      <form onSubmit={save} className="flex flex-col gap-3">
+        <input
+          autoFocus
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => e.key === "Escape" && onClose()}
+          aria-label={t("title")}
+          className="bg-transparent text-[15px] font-medium outline-none"
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label={t("date")} className={field} />
+          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label={t("time")} className={field} />
+          <PriorityPicker value={priority} onChange={setPriority} />
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="submit" className="rounded-full bg-sage px-4 py-1.5 text-sm font-medium text-white dark:text-paper">
+            {t("save")}
+          </button>
+          <button type="button" onClick={onClose} className="rounded-full px-3 py-1.5 text-sm text-muted hover:text-ink">
+            {t("cancel")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              api.remove(task.id);
+              onClose();
+            }}
+            className="ml-auto rounded-full px-3 py-1.5 text-sm text-clay hover:bg-clay/10"
+          >
+            {t("delete")}
+          </button>
+        </div>
+      </form>
+    </li>
+  );
+}

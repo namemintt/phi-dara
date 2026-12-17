@@ -1,5 +1,5 @@
-import { PhasePlaceholder } from "@/components/PhasePlaceholder";
+import { TasksView } from "./TasksView";
 
 export default function TasksPage() {
-  return <PhasePlaceholder phase="Phase 1" />;
+  return <TasksView />;
 }
