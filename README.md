@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Phi Dara (พี่ดารา)
 
-## Getting Started
+A calm web planner: Today, Tasks, Calendar, Self-care routines and Habits.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Supabase (Postgres + email-code sign-in + RLS) · next-intl · Vercel.
+
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # add your Supabase URL + publishable key
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without Supabase keys every page is open, so the UI can be built first. Once the keys are set, signed-out visitors are sent to `/login`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Supabase setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a project at supabase.com.
+2. Run `supabase/migrations/0001_init.sql` in the SQL editor (or `supabase db push`).
+3. Auth → Email: turn on email OTP and edit the "Magic Link" email template to show `{{ .Token }}` (the 6-digit code).
+4. Copy the project URL and publishable key into `.env.local` and into Vercel → Settings → Environment Variables.
 
-## Learn More
+## Deploy
 
-To learn more about Next.js, take a look at the following resources:
+Import this repo in Vercel, add the two env vars above, and every push to `main` deploys.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+messages/en.json          UI text (add th.json later for Thai)
+src/i18n/request.ts       locale + messages loader
+src/app/(app)/…           Today, Tasks, Calendar, Routines, Habits
+src/app/login             email-code sign-in
+src/components/TopNav.tsx two-level top menu + mobile bottom bar
+src/lib/supabase/         browser + server clients
+src/proxy.ts              session refresh + sign-in redirect
+supabase/migrations/      database schema with Row Level Security
+```
 
-## Deploy on Vercel
+## Roadmap
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Phase | Scope |
+| --- | --- |
+| 0 | Setup: repo, fonts, top menu, i18n, Supabase schema, sign-in ← **this commit** |
+| 1 | Tasks + Calendar |
+| 2 | Self-care routines + Habits |
+| 3 | Today (moon progress, week strip, summaries) |
+| 4 | Polish + launch (dark mode, mobile, empty/loading/error states) |
+| 5 | Money (draft) |
+| 6 | Social media (draft) |

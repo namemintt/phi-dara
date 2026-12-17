@@ -1,26 +1,58 @@
 @import "tailwindcss";
 
+/* Class-based dark mode: <html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Phi Dara palette (see the wireframe) */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #f6f7f2;
+  --card: #ffffff;
+  --line: #e1e5da;
+  --ink: #1f2a24;
+  --ink-soft: #3c4640;
+  --muted: #5c665f;
+  --sage: #4f6f58;
+  --sage-tint: #dce6d8;
+  --clay: #b5603f;
+  --work: #4a6a8a;
+  --selfcare: #a0566b;
+  --moon: #e9d9a6;
+}
+
+.dark {
+  --paper: #141b17;
+  --card: #1c2520;
+  --line: #2c3730;
+  --ink: #eef1e9;
+  --ink-soft: #cbd3c6;
+  --muted: #9aa59c;
+  --sage: #8fb399;
+  --sage-tint: #26362b;
+  --clay: #d88a6a;
+  --work: #8fb0d0;
+  --selfcare: #d595a8;
+  --moon: #f1e4b8;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-sage: var(--sage);
+  --color-sage-tint: var(--sage-tint);
+  --color-clay: var(--clay);
+  --color-work: var(--work);
+  --color-selfcare: var(--selfcare);
+  --color-moon: var(--moon);
+  /* Poppins first; Bai Jamjuree covers Thai glyphs that Poppins lacks */
+  --font-sans: var(--font-poppins), var(--font-bai-jamjuree), ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 16px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
 }

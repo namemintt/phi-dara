@@ -1,0 +1,58 @@
+{
+  "App": {
+    "name": "Phi Dara",
+    "tagline": "A calm planner for your day"
+  },
+  "Nav": {
+    "day": "Day",
+    "selfCare": "Self-care",
+    "today": "Today",
+    "tasks": "Tasks",
+    "calendar": "Calendar",
+    "routines": "Routines",
+    "habits": "Habits",
+    "search": "Search",
+    "quickAdd": "Quick add",
+    "reminders": "Reminders",
+    "darkMode": "Dark mode",
+    "profile": "Profile",
+    "signOut": "Sign out"
+  },
+  "Greeting": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening",
+    "withName": "{greeting}, {name}"
+  },
+  "Encouragement": [
+    "Small steps still count. Today, just do the next one.",
+    "You don't have to do it all. Just begin.",
+    "Rest is part of the plan, too.",
+    "Progress, not perfection.",
+    "One kind thing for yourself today.",
+    "Slow is fine. Stopping is fine. Starting again is the point.",
+    "Your pace is the right pace.",
+    "Finish one thing, then breathe.",
+    "Be as gentle with yourself as you are with others.",
+    "Today is a fresh page.",
+    "Little by little, the moon fills up.",
+    "Done is lighter than perfect.",
+    "Take care of the basics: water, food, sleep.",
+    "You've handled hard days before.",
+    "Make today a little easier for tomorrow-you."
+  ],
+  "Phase": {
+    "comingSoon": "Coming in {phase}",
+    "placeholder": "This page is part of the plan. The layout is ready; features arrive in {phase}."
+  },
+  "Login": {
+    "title": "Sign in to Phi Dara",
+    "subtitle": "We'll email you a 6-digit code. No password needed.",
+    "email": "Email",
+    "sendCode": "Send code",
+    "code": "6-digit code",
+    "verify": "Sign in",
+    "sent": "Check your inbox for the code.",
+    "notConfigured": "Supabase isn't connected yet. Add the keys in .env.local to turn on sign-in."
+  }
+}

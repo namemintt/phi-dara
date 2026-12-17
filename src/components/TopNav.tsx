@@ -1,0 +1,122 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Logo } from "./Logo";
+import { BellIcon, LeafIcon, MoonIcon, PlusIcon, SearchIcon, SunIcon } from "./icons";
+import { groupForPath, navGroups } from "@/lib/nav";
+import { TodayLabel } from "./TodayLabel";
+
+function toggleTheme() {
+  const dark = document.documentElement.classList.toggle("dark");
+  try {
+    localStorage.setItem("theme", dark ? "dark" : "light");
+  } catch {}
+}
+
+const iconButton =
+  "flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-ink hover:bg-sage-tint";
+
+export function TopNav() {
+  const t = useTranslations("Nav");
+  const pathname = usePathname();
+  const active = groupForPath(pathname);
+
+  return (
+    <header className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-5 sm:px-8">
+      <div className="flex items-center gap-6">
+        <Logo />
+        {/* Group pills: hidden on phones, where they move to the bottom bar */}
+        <nav
+          aria-label="Sections"
+          className="hidden gap-0.5 rounded-full border border-line bg-card p-1 sm:flex"
+        >
+          {navGroups.map((g) => {
+            const on = g.key === active.key;
+            return (
+              <Link
+                key={g.key}
+                href={g.tabs[0].href}
+                aria-current={on ? "page" : undefined}
+                className={`flex h-10 items-center gap-2 rounded-full px-[18px] text-[15px] font-medium ${
+                  on ? "bg-ink text-paper" : "text-ink hover:bg-sage-tint"
+                }`}
+              >
+                {g.key === "day" ? <SunIcon /> : <LeafIcon />}
+                {t(g.key)}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="ml-auto flex items-center gap-2">
+          <button aria-label={t("search")} className={`${iconButton} hidden sm:flex`}>
+            <SearchIcon />
+          </button>
+          <button aria-label={t("quickAdd")} className={iconButton}>
+            <PlusIcon />
+          </button>
+          <button aria-label={t("reminders")} className={`${iconButton} hidden sm:flex`}>
+            <BellIcon />
+          </button>
+          <button aria-label={t("darkMode")} className={iconButton} onClick={toggleTheme}>
+            <MoonIcon />
+          </button>
+          <div
+            aria-label={t("profile")}
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-sage text-paper font-semibold"
+          >
+            A
+          </div>
+        </div>
+      </div>
+
+      {/* Sub-tabs of the active group */}
+      <div className="flex items-end gap-6 border-b border-line">
+        {active.tabs.map((tab) => {
+          const on = pathname.startsWith(tab.href);
+          return (
+            <Link
+              key={tab.key}
+              href={tab.href}
+              aria-current={on ? "page" : undefined}
+              className={`-mb-px border-b-2 pb-3 text-[15px] ${
+                on ? "border-sage font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
+              }`}
+            >
+              {t(tab.key)}
+            </Link>
+          );
+        })}
+        <span className="ml-auto hidden pb-3 text-sm text-muted sm:block">
+          <TodayLabel format="short" />
+        </span>
+      </div>
+    </header>
+  );
+}
+
+export function BottomBar() {
+  const t = useTranslations("Nav");
+  const pathname = usePathname();
+  const active = groupForPath(pathname);
+  return (
+    <nav
+      aria-label="Sections"
+      className="fixed inset-x-0 bottom-0 flex justify-around border-t border-line bg-card py-2 sm:hidden"
+    >
+      {navGroups.map((g) => (
+        <Link
+          key={g.key}
+          href={g.tabs[0].href}
+          className={`flex flex-col items-center gap-1 px-6 py-1 text-xs ${
+            g.key === active.key ? "text-sage font-semibold" : "text-muted"
+          }`}
+        >
+          {g.key === "day" ? <SunIcon size={20} /> : <LeafIcon size={20} />}
+          {t(g.key)}
+        </Link>
+      ))}
+    </nav>
+  );
+}
