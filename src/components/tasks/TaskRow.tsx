@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { formatDate, formatTime, type DateKey } from "@/lib/dates";
 import { isOverdue, priorityBg, sortOrderFor, type Priority, type Task } from "@/lib/tasks";
+import { ProjectPicker, ProjectTag } from "../projects/ProjectPicker";
 import { PriorityPicker } from "./PriorityPicker";
 import type { TaskPatch, TasksApi } from "./useTasks";
 
@@ -12,11 +13,13 @@ type Props = {
   api: TasksApi;
   today: DateKey;
   showDate?: boolean;
+  /** Leave out the project tag (e.g. on the project's own page). */
+  hideProject?: boolean;
   /** Called when another task is dropped on this row (to reorder). */
   onDropTask?: (draggedId: string, target: Task) => void;
 };
 
-export function TaskRow({ task, api, today, showDate = false, onDropTask }: Props) {
+export function TaskRow({ task, api, today, showDate = false, hideProject = false, onDropTask }: Props) {
   const t = useTranslations("Tasks");
   const [editing, setEditing] = useState(false);
   const [over, setOver] = useState(false);
@@ -67,15 +70,25 @@ export function TaskRow({ task, api, today, showDate = false, onDropTask }: Prop
         )}
       </button>
       <span className={`h-2 w-2 shrink-0 rounded-full ${priorityBg[task.priority]}`} title={t(`prio.${task.priority}`)} />
-      <button type="button" onClick={() => setEditing(true)} className="flex min-w-0 flex-1 flex-col text-left">
-        <span className={`truncate text-[15px] ${done ? "text-muted line-through opacity-70" : ""}`}>{task.title}</span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className={`truncate text-left text-[15px] ${done ? "text-muted line-through opacity-70" : ""}`}
+        >
+          {task.title}
+        </button>
         {showDate && (
-          <span className={`text-xs ${isOverdue(task, today) ? "text-clay" : "text-muted"}`}>
-            {formatDate(task.date, { weekday: "short", month: "short", day: "numeric" })}
-            {task.time && ` · ${formatTime(task.time)}`}
+          <span className="flex min-w-0 items-center gap-2">
+            <span className={`shrink-0 text-xs ${isOverdue(task, today) ? "text-clay" : "text-muted"}`}>
+              {task.date ? formatDate(task.date, { weekday: "short", month: "short", day: "numeric" }) : t("noDate")}
+              {task.time && ` · ${formatTime(task.time)}`}
+            </span>
+            {!hideProject && <ProjectTag projectId={task.project_id} />}
           </span>
         )}
-      </button>
+      </div>
+      {!showDate && !hideProject && <ProjectTag projectId={task.project_id} />}
       {!showDate && task.time && <span className="shrink-0 text-xs tabular-nums text-muted">{formatTime(task.time)}</span>}
       {isOverdue(task, today) && (
         <button
@@ -96,12 +109,15 @@ function TaskEditor({ task, api, onClose }: { task: Task; api: TasksApi; onClose
   const [date, setDate] = useState(task.date);
   const [time, setTime] = useState(task.time?.slice(0, 5) ?? "");
   const [priority, setPriority] = useState<Priority>(task.priority);
+  const [projectId, setProjectId] = useState(task.project_id);
 
   function save(e: React.FormEvent) {
     e.preventDefault();
     const clean = title.trim();
     if (!clean) return;
-    const patch: TaskPatch = { title: clean.slice(0, 500), time: time || null, priority };
+    // Only project tasks may go without a date.
+    if (!date && !projectId) return;
+    const patch: TaskPatch = { title: clean.slice(0, 500), time: time || null, priority, project_id: projectId };
     if (date !== task.date) {
       api.moveTo([task.id], date);
     } else if (priority !== task.priority) {
@@ -125,10 +141,18 @@ function TaskEditor({ task, api, onClose }: { task: Task; api: TasksApi; onClose
           className="bg-transparent text-[15px] font-medium outline-none"
         />
         <div className="flex flex-wrap items-center gap-2">
-          <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label={t("date")} className={field} />
+          <input
+            type="date"
+            value={date ?? ""}
+            onChange={(e) => setDate(e.target.value || (projectId ? null : date))}
+            aria-label={t("date")}
+            className={field}
+          />
           <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label={t("time")} className={field} />
           <PriorityPicker value={priority} onChange={setPriority} />
+          <ProjectPicker value={projectId} onChange={setProjectId} />
         </div>
+        {!date && !projectId && <p className="text-xs text-clay">{t("needDate")}</p>}
         <div className="flex items-center gap-2">
           <button type="submit" className="rounded-full bg-sage px-4 py-1.5 text-sm font-medium text-white dark:text-paper">
             {t("save")}

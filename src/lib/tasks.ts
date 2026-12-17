@@ -6,14 +6,16 @@ export const PRIORITIES: Priority[] = ["high", "medium", "low", "none"];
 export type Task = {
   id: string;
   title: string;
-  date: DateKey;
+  /** null only for a project task that isn't scheduled yet */
+  date: DateKey | null;
   time: string | null;
   priority: Priority;
   done_at: string | null;
   sort_order: number;
+  project_id: string | null;
 };
 
-export const TASK_COLUMNS = "id, title, date, time, priority, done_at, sort_order";
+export const TASK_COLUMNS = "id, title, date, time, priority, done_at, sort_order, project_id";
 
 export const priorityRank: Record<Priority, number> = { high: 0, medium: 1, low: 2, none: 3 };
 
@@ -52,4 +54,4 @@ export function sortOrderFor(priority: Priority, dayTasks: Task[]): number {
   return next ? (untimed[idx].sort_order + next.sort_order) / 2 : untimed[idx].sort_order + 1;
 }
 
-export const isOverdue = (t: Task, today: DateKey) => !t.done_at && t.date < today;
+export const isOverdue = (t: Task, today: DateKey) => !t.done_at && t.date !== null && t.date < today;

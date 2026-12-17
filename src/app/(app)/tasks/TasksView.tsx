@@ -33,7 +33,7 @@ function TasksScreen({ today }: { today: DateKey }) {
   const dayTasks = api.tasks.filter((x) => x.date === selected);
   const doneCount = dayTasks.filter((x) => x.done_at).length;
   const overdue = api.tasks.filter((x) => isOverdue(x, today));
-  const upcoming = api.tasks.filter((x) => x.date > today && x.date <= horizon && !x.done_at);
+  const upcoming = api.tasks.filter((x) => x.date !== null && x.date > today && x.date <= horizon && !x.done_at);
 
   const heading =
     view === "day"

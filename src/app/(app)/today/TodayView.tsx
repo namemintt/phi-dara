@@ -14,6 +14,7 @@ import { AddTaskForm } from "@/components/tasks/AddTaskForm";
 import { ErrorNote } from "@/components/tasks/DateNav";
 import { useTasks, type TasksApi } from "@/components/tasks/useTasks";
 import { TodayHeader } from "@/components/TodayHeader";
+import { ProjectTag } from "@/components/projects/ProjectPicker";
 import { addDays, formatDate, formatTime, weekDays, type DateKey } from "@/lib/dates";
 import { colorOf, habitStreak, routineBg, stepRunsOn, type Habit } from "@/lib/selfcare";
 import { isOverdue, priorityBg, sortTasks } from "@/lib/tasks";
@@ -217,6 +218,7 @@ function WorkCard({ api, date, today, part }: { api: TasksApi; date: DateKey; to
               <span className={`min-w-0 flex-1 truncate text-[15px] ${task.done_at ? "text-muted line-through opacity-70" : ""}`}>
                 {task.title}
               </span>
+              <ProjectTag projectId={task.project_id} />
               {task.time && <span className="text-xs tabular-nums text-muted">{formatTime(task.time)}</span>}
             </li>
           ))}

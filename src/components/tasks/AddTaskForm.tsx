@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { DateKey } from "@/lib/dates";
 import type { Priority } from "@/lib/tasks";
 import { PlusIcon } from "../icons";
+import { ProjectPicker } from "../projects/ProjectPicker";
 import { PriorityPicker } from "./PriorityPicker";
 import type { NewTask } from "./useTasks";
 
@@ -14,22 +15,27 @@ export function AddTaskForm({
   onAdd,
   compact = false,
   inputId,
+  project,
 }: {
-  date: DateKey;
+  /** null: a project task with no date */
+  date: DateKey | null;
   onAdd: (t: NewTask) => void;
   compact?: boolean;
   inputId?: string;
+  /** Fixed project (on a project's page); otherwise a picker is shown. */
+  project?: string;
 }) {
   const t = useTranslations("Tasks");
   const [title, setTitle] = useState("");
   const [time, setTime] = useState("");
   const [priority, setPriority] = useState<Priority>("none");
+  const [projectId, setProjectId] = useState<string | null>(null);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const clean = title.trim();
     if (!clean) return;
-    onAdd({ title: clean.slice(0, 500), date, time: time || null, priority });
+    onAdd({ title: clean.slice(0, 500), date, time: time || null, priority, project_id: project ?? projectId });
     setTitle("");
     setTime("");
     setPriority("none");
@@ -59,6 +65,7 @@ export function AddTaskForm({
             className="rounded-lg border border-line bg-paper px-2 py-1 text-sm text-ink-soft"
           />
           <PriorityPicker value={priority} onChange={setPriority} />
+          {!project && <ProjectPicker value={projectId} onChange={setProjectId} />}
         </>
       )}
       <button

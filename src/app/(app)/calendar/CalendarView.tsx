@@ -27,7 +27,7 @@ function CalendarScreen({ today }: { today: DateKey }) {
   const days = view === "month" ? monthGrid(selected) : weekDays(selected);
   const api = useTasks(days[0], days[days.length - 1], null);
   const byDay = new Map<DateKey, Task[]>();
-  for (const task of api.tasks) byDay.set(task.date, [...(byDay.get(task.date) ?? []), task]);
+  for (const task of api.tasks) if (task.date) byDay.set(task.date, [...(byDay.get(task.date) ?? []), task]);
 
   const title =
     view === "month"

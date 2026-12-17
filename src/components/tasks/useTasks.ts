@@ -5,15 +5,30 @@ import { createClient } from "@/lib/supabase/client";
 import type { DateKey } from "@/lib/dates";
 import { TASK_COLUMNS, sortOrderFor, type Priority, type Task } from "@/lib/tasks";
 
-export type NewTask = { title: string; date: DateKey; time: string | null; priority: Priority };
-export type TaskPatch = Partial<Pick<Task, "title" | "date" | "time" | "priority" | "done_at" | "sort_order">>;
+export type NewTask = {
+  title: string;
+  date: DateKey | null;
+  time: string | null;
+  priority: Priority;
+  project_id?: string | null;
+};
+export type TaskPatch = Partial<
+  Pick<Task, "title" | "date" | "time" | "priority" | "done_at" | "sort_order" | "project_id">
+>;
 
 /**
  * Loads the tasks dated between `from` and `to` (inclusive), plus every
  * unfinished task before `overdueBefore`, and keeps them in sync with
- * Supabase. Changes show on screen at once and are saved in the background.
+ * Supabase. With `projects` set, loads the tasks of that project (or of
+ * every project, "all") instead. Changes show on screen at once and are
+ * saved in the background.
  */
-export function useTasks(from: DateKey | null, to: DateKey | null, overdueBefore: DateKey | null) {
+export function useTasks(
+  from: DateKey | null,
+  to: DateKey | null,
+  overdueBefore: DateKey | null,
+  projects?: string | "all",
+) {
   const supabase = useMemo(() => createClient(), []);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -21,10 +36,15 @@ export function useTasks(from: DateKey | null, to: DateKey | null, overdueBefore
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    if (!from || !to) return;
+    if (!projects && (!from || !to)) return;
     let cancelled = false;
-    const inRange = supabase.from("tasks").select(TASK_COLUMNS).gte("date", from).lte("date", to);
-    const overdue = overdueBefore
+    const base = supabase.from("tasks").select(TASK_COLUMNS);
+    const inRange = projects
+      ? projects === "all"
+        ? base.not("project_id", "is", null)
+        : base.eq("project_id", projects)
+      : base.gte("date", from!).lte("date", to!);
+    const overdue = overdueBefore && !projects
       ? supabase.from("tasks").select(TASK_COLUMNS).lt("date", overdueBefore).is("done_at", null)
       : null;
     Promise.all([inRange, overdue]).then(([a, b]) => {
@@ -42,7 +62,7 @@ export function useTasks(from: DateKey | null, to: DateKey | null, overdueBefore
     return () => {
       cancelled = true;
     };
-  }, [supabase, from, to, overdueBefore, reloadKey]);
+  }, [supabase, from, to, overdueBefore, projects, reloadKey]);
 
   const failed = useCallback((message: string) => {
     setError(message);
@@ -60,6 +80,7 @@ export function useTasks(from: DateKey | null, to: DateKey | null, overdueBefore
         priority: input.priority,
         done_at: null,
         sort_order: sortOrderFor(input.priority, sameDay),
+        project_id: input.project_id ?? null,
       };
       setTasks((list) => [...list, task]);
       const { error } = await supabase.from("tasks").insert(task);
@@ -79,7 +100,7 @@ export function useTasks(from: DateKey | null, to: DateKey | null, overdueBefore
 
   /** Moves tasks to another day, placing each by its priority. */
   const moveTo = useCallback(
-    async (ids: string[], date: DateKey) => {
+    async (ids: string[], date: DateKey | null) => {
       let placed = tasks.filter((t) => t.date === date && !ids.includes(t.id));
       const patches = ids.flatMap((id) => {
         const t = tasks.find((x) => x.id === id);

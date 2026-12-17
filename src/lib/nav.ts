@@ -2,7 +2,7 @@ import type { SectionKey } from "./profile";
 
 export type NavGroup = {
   key: "day" | "selfCare";
-  tabs: { key: "today" | "tasks" | "calendar" | "routines" | "habits"; href: string; phase: string }[];
+  tabs: { key: "today" | "tasks" | "projects" | "calendar" | "routines" | "habits"; href: string; phase: string }[];
 };
 
 export const navGroups: NavGroup[] = [
@@ -11,6 +11,7 @@ export const navGroups: NavGroup[] = [
     tabs: [
       { key: "today", href: "/today", phase: "Phase 3" },
       { key: "tasks", href: "/tasks", phase: "Phase 1" },
+      { key: "projects", href: "/projects", phase: "Projects" },
       { key: "calendar", href: "/calendar", phase: "Phase 1" },
     ],
   },
@@ -33,7 +34,10 @@ export function visibleGroups(enabled: SectionKey[] | null) {
   return navGroups
     .map((g) => ({
       ...g,
-      tabs: g.tabs.filter((t) => t.key === "today" || enabled.includes(t.key as SectionKey)),
+      // Projects come with Tasks.
+      tabs: g.tabs.filter(
+        (t) => t.key === "today" || enabled.includes((t.key === "projects" ? "tasks" : t.key) as SectionKey),
+      ),
     }))
     .filter((g) => g.tabs.length > 0);
 }
