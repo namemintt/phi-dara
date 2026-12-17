@@ -60,7 +60,9 @@
     "checkEmail": "Almost there. We sent a confirmation link to {email}. Open it in this browser to finish creating your account.",
     "linkError": "That link didn't work or has expired. Please sign in again.",
     "badLogin": "Email or password is incorrect.",
-    "notConfigured": "Supabase isn't connected yet. Add the keys in .env.local to turn on sign-in."
+    "notConfigured": "Supabase isn't connected yet. Add the keys in .env.local to turn on sign-in.",
+    "google": "Continue with Google",
+    "or": "or"
   },
   "Welcome": {
     "step": "Step {n} of {total}",
