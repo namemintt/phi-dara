@@ -1,6 +1,8 @@
-export type SectionKey = "tasks" | "calendar" | "routines" | "habits";
+import type { MoneySettings } from "./money";
 
-export const ALL_SECTIONS: SectionKey[] = ["tasks", "calendar", "routines", "habits"];
+export type SectionKey = "tasks" | "calendar" | "routines" | "habits" | "money";
+
+export const ALL_SECTIONS: SectionKey[] = ["tasks", "calendar", "routines", "habits", "money"];
 
 export type Reminders = {
   timed: boolean;
@@ -18,6 +20,8 @@ export type Profile = {
   onboarded_at: string | null;
   /** light/dark and colour palette, shared by all devices */
   appearance?: Appearance | null;
+  /** month start day and overall budget for Money */
+  money_settings?: MoneySettings | null;
 };
 
 export type Appearance = { theme?: "light" | "dark" | "system"; palette?: string };

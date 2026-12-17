@@ -1,5 +1,8 @@
 "use client";
 
+import { useMoneyToday } from "@/components/money/useMoneyToday";
+import { formatBaht } from "@/lib/money";
+
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
@@ -110,6 +113,7 @@ function TodayScreen({ today }: { today: DateKey }) {
                   {show.habits && <Chip color="bg-sage" label={t("habits")} part={habits} />}
                 </div>
               )}
+              {selected === today && <MoneyChips today={today} />}
             </div>
           )}
         </div>
@@ -400,6 +404,25 @@ function EmptyLink({ text, href, cta }: { text: string; href: string; cta: strin
       <Link href={href} className="rounded-full bg-sage px-3 py-1 text-xs font-medium text-white dark:text-paper">
         {cta}
       </Link>
+    </div>
+  );
+}
+
+/** Today's spending and bills due, linking to Money. */
+function MoneyChips({ today }: { today: DateKey }) {
+  const t = useTranslations("Money");
+  const money = useMoneyToday(today, 0);
+  if (!money.on || !money.loaded) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5 sm:justify-center">
+      <Link href="/money" className="rounded-full bg-paper px-3 py-1 text-xs font-medium text-ink-soft hover:bg-sage-tint">
+        {t("spentToday", { amount: formatBaht(money.spentToday) })}
+      </Link>
+      {money.due.length > 0 && (
+        <Link href="/money" className="rounded-full bg-clay/10 px-3 py-1 text-xs font-semibold text-clay hover:bg-clay/15">
+          {t("billsDue", { count: money.due.length })}
+        </Link>
+      )}
     </div>
   );
 }

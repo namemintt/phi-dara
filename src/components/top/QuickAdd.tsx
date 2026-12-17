@@ -13,6 +13,10 @@ import { TASK_COLUMNS, sortOrderFor, type Priority, type Task } from "@/lib/task
 import { Modal } from "./Modal";
 import { GoogleSyncToggle } from "../google/GoogleSyncToggle";
 import { pushTask } from "@/lib/google/client";
+import { formatBaht } from "@/lib/money";
+import { useProfile } from "../ProfileProvider";
+import { EntryForm } from "../money/EntryForm";
+import { useMoney } from "../money/useMoney";
 
 const field = "rounded-xl border border-line bg-paper px-3 py-2 text-[15px] outline-none focus:border-sage";
 
@@ -51,7 +55,7 @@ export function QuickAdd({ className }: { className: string }) {
       </button>
       <Modal open={open} onClose={() => setOpen(false)} label={t("title")}>
         {open && (
-          <QuickAddForm
+          <QuickAddTabs
             onClose={() => setOpen(false)}
             onDone={(msg) => {
               setOpen(false);
@@ -69,6 +73,54 @@ export function QuickAdd({ className }: { className: string }) {
         </p>
       )}
     </>
+  );
+}
+
+/** Task or money: the money tab shows only when Money is turned on. */
+function QuickAddTabs({ onClose, onDone }: { onClose: () => void; onDone: (msg: string) => void }) {
+  const t = useTranslations("QuickAdd");
+  const sections = useProfile()?.sections;
+  const moneyOn = !sections || sections.includes("money");
+  const [tab, setTab] = useState<"task" | "money">("task");
+  return (
+    <div className="flex flex-col gap-4">
+      {moneyOn && (
+        <div role="tablist" className="flex self-start rounded-full bg-paper p-0.5">
+          {(["task", "money"] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className={`rounded-full px-4 py-1.5 text-sm font-medium ${tab === k ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
+            >
+              {t(k === "task" ? "tabTask" : "tabMoney")}
+            </button>
+          ))}
+        </div>
+      )}
+      {tab === "task" ? <QuickAddForm onClose={onClose} onDone={onDone} /> : <QuickMoney onClose={onClose} onDone={onDone} />}
+    </div>
+  );
+}
+
+function QuickMoney({ onClose, onDone }: { onClose: () => void; onDone: (msg: string) => void }) {
+  const t = useTranslations("Money");
+  const today = toKey(new Date());
+  const money = useMoney(today, today, { seed: true });
+  return (
+    <EntryForm
+      key={money.loaded ? "ready" : "loading"}
+      categories={money.categories}
+      defaultDate={today}
+      autoFocus
+      onCancel={onClose}
+      onSave={(e) => {
+        money.addEntry(e);
+        onDone(t(e.kind === "income" ? "addedIncome" : "addedExpense", { amount: formatBaht(e.amount) }));
+      }}
+    />
   );
 }
 

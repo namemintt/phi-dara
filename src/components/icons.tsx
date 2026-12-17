@@ -23,6 +23,12 @@ export const LeafIcon = ({ size = 16 }: P) => (
     <path d="M5 19l7-7" />
   </svg>
 );
+export const WalletIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <rect x="3" y="6" width="18" height="13" rx="3" />
+    <path d="M3 10h18M16 14.5h2" />
+  </svg>
+);
 export const SearchIcon = ({ size = 18 }: P) => (
   <svg {...base(size)}>
     <circle cx="11" cy="11" r="7" />

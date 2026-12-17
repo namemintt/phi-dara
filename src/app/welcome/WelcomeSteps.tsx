@@ -159,7 +159,6 @@ export function WelcomeSteps() {
                   label={s(key)}
                 />
               ))}
-              <SectionRow title={s("money")} hint={t("soon")} checked={false} disabled label={s("money")} />
               <SectionRow title={s("social")} hint={t("soon")} checked={false} disabled label={s("social")} />
             </div>
           </>

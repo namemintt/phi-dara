@@ -1,8 +1,8 @@
 import type { SectionKey } from "./profile";
 
 export type NavGroup = {
-  key: "day" | "selfCare";
-  tabs: { key: "today" | "tasks" | "projects" | "calendar" | "routines" | "habits"; href: string; phase: string }[];
+  key: "day" | "selfCare" | "money";
+  tabs: { key: "today" | "tasks" | "projects" | "calendar" | "routines" | "habits" | "money"; href: string; phase: string }[];
 };
 
 export const navGroups: NavGroup[] = [
@@ -21,6 +21,10 @@ export const navGroups: NavGroup[] = [
       { key: "routines", href: "/routines", phase: "Phase 2" },
       { key: "habits", href: "/habits", phase: "Phase 2" },
     ],
+  },
+  {
+    key: "money",
+    tabs: [{ key: "money", href: "/money", phase: "Phase 5" }],
   },
 ];
 

@@ -6,7 +6,7 @@ import { supabaseConfigured } from "@/lib/supabase/env";
 import type { Profile } from "@/lib/profile";
 import { PALETTES, applyPalette, applyTheme, readPalette, readTheme, type Palette } from "@/lib/theme";
 
-type ProfilePatch = Partial<Pick<Profile, "name" | "sections" | "reminders" | "appearance">>;
+type ProfilePatch = Partial<Pick<Profile, "name" | "sections" | "reminders" | "appearance" | "money_settings">>;
 type SaveProfile = (patch: ProfilePatch) => Promise<string | null>;
 
 const ProfileContext = createContext<Profile | null>(null);
@@ -24,7 +24,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       if (!data.user) return;
       const { data: row } = await supabase
         .from("profiles")
-        .select("id, name, locale, sections, reminders, onboarded_at, appearance")
+        .select("id, name, locale, sections, reminders, onboarded_at, appearance, money_settings")
         .eq("id", data.user.id)
         .single();
       if (cancelled || !row) return;

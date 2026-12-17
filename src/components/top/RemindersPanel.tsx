@@ -7,9 +7,11 @@ import { BellIcon } from "../icons";
 import { useProfile } from "../ProfileProvider";
 import { createClient } from "@/lib/supabase/client";
 import { supabaseConfigured } from "@/lib/supabase/env";
-import { formatTime, toKey } from "@/lib/dates";
+import { formatDate, formatTime, toKey } from "@/lib/dates";
 import { TASKS_CHANGED } from "@/lib/events";
 import { TASK_COLUMNS, priorityBg, type Task } from "@/lib/tasks";
+import { formatBaht } from "@/lib/money";
+import { useMoneyToday } from "../money/useMoneyToday";
 
 type State = { timed: Task[]; overdue: number };
 
@@ -23,6 +25,9 @@ export function RemindersPanel({ className }: { className: string }) {
   const [state, setState] = useState<State | null>(null);
   const [reload, setReload] = useState(0);
   const box = useRef<HTMLDivElement>(null);
+  const todayKey = toKey(new Date());
+  const money = useMoneyToday(todayKey);
+  const bills = money.on ? money.due : [];
 
   useEffect(() => {
     const again = () => setReload((n) => n + 1);
@@ -66,7 +71,7 @@ export function RemindersPanel({ className }: { className: string }) {
   const nowTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   const upcoming = state?.timed.filter((x) => (x.time ?? "") >= nowTime) ?? [];
   const missed = state?.timed.filter((x) => (x.time ?? "") < nowTime) ?? [];
-  const dot = (timedOn && upcoming.length > 0) || (state?.overdue ?? 0) > 0;
+  const dot = (timedOn && upcoming.length > 0) || (state?.overdue ?? 0) > 0 || bills.length > 0;
 
   return (
     <div ref={box} className="relative hidden sm:block">
@@ -109,6 +114,25 @@ export function RemindersPanel({ className }: { className: string }) {
                 </li>
               ))}
             </ul>
+          )}
+
+          {bills.length > 0 && (
+            <>
+              <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-muted">{t("bills")}</p>
+              <ul className="mt-1">
+                {bills.map(({ bill, due }) => (
+                  <li key={bill.id}>
+                    <Link href="/money" onClick={() => setOpen(false)} className="flex items-center gap-3 py-1.5 text-sm hover:underline">
+                      <span className={`w-16 shrink-0 text-xs ${due <= todayKey ? "font-semibold text-clay" : "text-muted"}`}>
+                        {due < todayKey ? t("billLate") : due === todayKey ? t("billToday") : formatDate(due, { month: "short", day: "numeric" })}
+                      </span>
+                      <span className="flex-1 truncate">{bill.name}</span>
+                      <span className="font-medium">{formatBaht(bill.amount)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
 
           <p className="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-muted">{t("note")}</p>

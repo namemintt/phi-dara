@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Logo } from "./Logo";
-import { LeafIcon, MoonIcon, SunIcon } from "./icons";
+import { LeafIcon, MoonIcon, SunIcon, WalletIcon } from "./icons";
 import { groupForPath, visibleGroups } from "@/lib/nav";
 import { ProfileMenu } from "./ProfileMenu";
 import { useProfile, useSaveProfile } from "./ProfileProvider";
@@ -51,7 +51,7 @@ export function TopNav() {
                   on ? "bg-ink text-paper" : "text-ink hover:bg-sage-tint"
                 }`}
               >
-                {g.key === "day" ? <SunIcon /> : <LeafIcon />}
+                <GroupIcon group={g.key} />
                 {t(g.key)}
               </Link>
             );
@@ -111,10 +111,16 @@ export function BottomBar() {
             g.key === active.key ? "text-sage font-semibold" : "text-muted"
           }`}
         >
-          {g.key === "day" ? <SunIcon size={20} /> : <LeafIcon size={20} />}
+          <GroupIcon group={g.key} size={20} />
           {t(g.key)}
         </Link>
       ))}
     </nav>
   );
+}
+
+function GroupIcon({ group, size }: { group: string; size?: number }) {
+  if (group === "day") return <SunIcon size={size} />;
+  if (group === "money") return <WalletIcon size={size} />;
+  return <LeafIcon size={size} />;
 }
