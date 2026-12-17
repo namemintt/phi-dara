@@ -18,6 +18,7 @@
   --selfcare: #a0566b;
   --moon: #e9d9a6;
   --amber: #c99a3a;
+  --lilac: #8a7aa8;
 }
 
 .dark {
@@ -34,6 +35,7 @@
   --selfcare: #d595a8;
   --moon: #f1e4b8;
   --amber: #e0b85e;
+  --lilac: #b8a8d8;
 }
 
 @theme inline {
@@ -50,6 +52,7 @@
   --color-selfcare: var(--selfcare);
   --color-moon: var(--moon);
   --color-amber: var(--amber);
+  --color-lilac: var(--lilac);
   /* Poppins first; Bai Jamjuree covers Thai glyphs that Poppins lacks */
   --font-sans: var(--font-poppins), var(--font-bai-jamjuree), ui-sans-serif, system-ui, sans-serif;
   --radius-card: 16px;

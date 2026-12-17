@@ -1,5 +1,5 @@
-import { PhasePlaceholder } from "@/components/PhasePlaceholder";
+import { HabitsView } from "./HabitsView";
 
 export default function HabitsPage() {
-  return <PhasePlaceholder phase="Phase 2" />;
+  return <HabitsView />;
 }

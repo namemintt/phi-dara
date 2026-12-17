@@ -1,5 +1,5 @@
-import { PhasePlaceholder } from "@/components/PhasePlaceholder";
+import { RoutinesView } from "./RoutinesView";
 
 export default function RoutinesPage() {
-  return <PhasePlaceholder phase="Phase 2" />;
+  return <RoutinesView />;
 }

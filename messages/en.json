@@ -155,5 +155,93 @@
     "more": "+{count} more",
     "overdueDot": "Has unfinished tasks",
     "dragHint": "Tip: drag a task onto another day to move it."
+  },
+  "SelfCare": {
+    "routinesLabel": "Self-care · Routines",
+    "habitsLabel": "Self-care · Habits",
+    "today": "Today",
+    "loading": "Loading…",
+    "prevWeek": "Previous week",
+    "nextWeek": "Next week",
+    "themeLabel": "Theme for this day",
+    "themePlaceholder": "Name this day, e.g. Skin rest day",
+    "edit": "Edit",
+    "done": "Done",
+    "add": "Add",
+    "create": "Create",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "color": "Colour",
+    "newRoutine": "New routine",
+    "routinesIntro": "A routine is a short checklist you repeat, like your morning skincare. Pick an idea or name your own.",
+    "routineName": "Routine name",
+    "routineNamePlaceholder": "e.g. Morning skin",
+    "routineIdeas": [
+      "Morning skin",
+      "Night skin",
+      "Hair care",
+      "Vitamins",
+      "Wind down"
+    ],
+    "noSteps": "No steps yet. Tap Edit to add some.",
+    "restDay": "Nothing scheduled for this day.",
+    "addStep": "Add a step, e.g. Cleanser",
+    "stepName": "Step",
+    "note": "Note",
+    "notePlaceholder": "Product or note (optional)",
+    "everyDay": "Every day",
+    "dragToReorder": "Drag to reorder",
+    "deleteStep": "Delete {name}",
+    "deleteRoutine": "Delete routine",
+    "confirmDeleteRoutine": "Tap again to delete",
+    "habitsTitle": "Daily habits",
+    "metOf": "{done} of {total} done",
+    "noHabits": "No habits yet. Add one on the right, or pick an idea.",
+    "goal": "{target} {unit}",
+    "streak": "{count, plural, one {# day streak} other {# day streak}}",
+    "noStreak": "Start a streak today",
+    "less": "One less for {name}",
+    "more": "One more for {name}",
+    "newHabit": "New habit",
+    "addHabit": "Add habit",
+    "habitName": "Habit name",
+    "habitNamePlaceholder": "e.g. Drink water",
+    "timesPerDay": "Times a day",
+    "unit": "Unit",
+    "unitPlaceholder": "Unit, e.g. glasses",
+    "ideas": "Ideas",
+    "habitIdeas": [
+      {
+        "name": "Drink water",
+        "target": 8,
+        "unit": "glasses"
+      },
+      {
+        "name": "Take vitamins",
+        "target": 1,
+        "unit": ""
+      },
+      {
+        "name": "Walk",
+        "target": 1,
+        "unit": ""
+      },
+      {
+        "name": "Stretch",
+        "target": 1,
+        "unit": ""
+      },
+      {
+        "name": "Read",
+        "target": 1,
+        "unit": ""
+      },
+      {
+        "name": "No phone before bed",
+        "target": 1,
+        "unit": ""
+      }
+    ]
   }
 }
