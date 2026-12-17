@@ -16,6 +16,9 @@ import type { DayEvent } from "@/lib/google/events";
 import { addDays, addMonths, formatDate, formatTime, monthGrid, sameMonth, weekDays, type DateKey } from "@/lib/dates";
 import { isOverdue, priorityBg, sortTasks, type Task } from "@/lib/tasks";
 import { useToday } from "@/lib/useToday";
+import { useSocialPosts } from "@/components/social/useSocialPosts";
+import { PlatformBadge } from "@/components/social/parts";
+import type { SocialPost } from "@/lib/social";
 
 type View = "month" | "week";
 const MAX_BARS = 3;
@@ -37,6 +40,10 @@ function CalendarScreen({ today }: { today: DateKey }) {
   const google = useGoogleEvents(days[0], days[days.length - 1]);
   const g = useTranslations("Google");
   const bills = useBillsByDay(days[0], days[days.length - 1]);
+  const social = useSocialPosts(days[0], days[days.length - 1]);
+  const s = useTranslations("Social");
+  const postsByDay = new Map<DateKey, SocialPost[]>();
+  for (const p of social.posts) postsByDay.set(p.date!, [...(postsByDay.get(p.date!) ?? []), p]);
   const byDay = new Map<DateKey, Task[]>();
   for (const task of api.tasks) if (task.date) byDay.set(task.date, [...(byDay.get(task.date) ?? []), task]);
 
@@ -84,6 +91,7 @@ function CalendarScreen({ today }: { today: DateKey }) {
                 tasks={sortTasks(byDay.get(day) ?? [])}
                 events={google.on(day)}
                 bills={bills.get(day) ?? []}
+                posts={postsByDay.get(day) ?? []}
                 api={api}
                 today={today}
                 selected={day === selected}
@@ -110,6 +118,19 @@ function CalendarScreen({ today }: { today: DateKey }) {
                   <span className={`flex-1 truncate ${paid ? "text-muted line-through" : ""}`}>{bill.name}</span>
                   <span className="font-medium">{formatBaht(bill.amount)}</span>
                   {paid && <span className="text-xs text-sage">✓ {m("paid")}</span>}
+                </Link>
+              ))}
+            </div>
+          )}
+          {(postsByDay.get(selected) ?? []).length > 0 && (
+            <div className="border-t border-line pt-3">
+              <h3 className="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">{s("posts")}</h3>
+              {(postsByDay.get(selected) ?? []).map((p) => (
+                <Link key={p.id} href="/social/plan" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-paper">
+                  <PlatformBadge platform={p.platform} />
+                  <span className={`flex-1 truncate ${p.status === "posted" ? "text-muted line-through" : ""}`}>{p.title}</span>
+                  {p.time && <span className="text-xs text-muted">{p.time}</span>}
+                  {social.manyBrands && <span className="max-w-[6rem] truncate text-xs text-muted">{social.brandOf(p)?.name}</span>}
                 </Link>
               ))}
             </div>
@@ -142,6 +163,7 @@ function DayCell({
   tasks,
   events,
   bills,
+  posts,
   api,
   today,
   selected,
@@ -153,6 +175,7 @@ function DayCell({
   tasks: Task[];
   events: DayEvent[];
   bills: BillStatus[];
+  posts: SocialPost[];
   api: TasksApi;
   today: DateKey;
   selected: boolean;
@@ -213,6 +236,16 @@ function DayCell({
             title={bills.map((b) => `${b.bill.name} ${formatBaht(b.bill.amount)}`).join(", ")}
           >
             ฿
+          </span>
+        )}
+        {posts.length > 0 && (
+          <span
+            className={`rounded-full px-1.5 text-[11px] font-semibold ${bills.length ? "" : "ml-auto"} ${
+              posts.every((p) => p.status === "posted") ? "bg-sage-tint text-sage" : "bg-lilac/20 text-lilac"
+            }`}
+            title={posts.map((p) => p.title).join(", ")}
+          >
+            ✦{posts.length > 1 ? posts.length : ""}
           </span>
         )}
       </div>

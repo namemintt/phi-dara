@@ -7,11 +7,13 @@ import { BellIcon } from "../icons";
 import { useProfile } from "../ProfileProvider";
 import { createClient } from "@/lib/supabase/client";
 import { supabaseConfigured } from "@/lib/supabase/env";
-import { formatDate, formatTime, toKey } from "@/lib/dates";
+import { addDays, formatDate, formatTime, toKey } from "@/lib/dates";
 import { TASKS_CHANGED } from "@/lib/events";
 import { TASK_COLUMNS, priorityBg, type Task } from "@/lib/tasks";
 import { formatBaht } from "@/lib/money";
 import { useMoneyToday } from "../money/useMoneyToday";
+import { useSocialPosts } from "../social/useSocialPosts";
+import { PlatformBadge } from "../social/parts";
 
 type State = { timed: Task[]; overdue: number };
 
@@ -28,6 +30,8 @@ export function RemindersPanel({ className }: { className: string }) {
   const todayKey = toKey(new Date());
   const money = useMoneyToday(todayKey);
   const bills = money.on ? money.due : [];
+  const social = useSocialPosts(addDays(todayKey, -7), todayKey);
+  const posts = social.posts.filter((p) => p.status !== "posted");
 
   useEffect(() => {
     const again = () => setReload((n) => n + 1);
@@ -71,7 +75,7 @@ export function RemindersPanel({ className }: { className: string }) {
   const nowTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   const upcoming = state?.timed.filter((x) => (x.time ?? "") >= nowTime) ?? [];
   const missed = state?.timed.filter((x) => (x.time ?? "") < nowTime) ?? [];
-  const dot = (timedOn && upcoming.length > 0) || (state?.overdue ?? 0) > 0 || bills.length > 0;
+  const dot = (timedOn && upcoming.length > 0) || (state?.overdue ?? 0) > 0 || bills.length > 0 || posts.length > 0;
 
   return (
     <div ref={box} className="relative hidden sm:block">
@@ -128,6 +132,25 @@ export function RemindersPanel({ className }: { className: string }) {
                       </span>
                       <span className="flex-1 truncate">{bill.name}</span>
                       <span className="font-medium">{formatBaht(bill.amount)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {posts.length > 0 && (
+            <>
+              <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-muted">{t("posts")}</p>
+              <ul className="mt-1">
+                {posts.map((p) => (
+                  <li key={p.id}>
+                    <Link href="/social/plan" onClick={() => setOpen(false)} className="flex items-center gap-3 py-1.5 text-sm hover:underline">
+                      <span className={`w-16 shrink-0 text-xs ${p.date! < todayKey ? "font-semibold text-clay" : "text-muted"}`}>
+                        {p.date! < todayKey ? t("billLate") : (p.time ?? t("billToday"))}
+                      </span>
+                      <PlatformBadge platform={p.platform} />
+                      <span className="flex-1 truncate">{p.title}</span>
                     </Link>
                   </li>
                 ))}

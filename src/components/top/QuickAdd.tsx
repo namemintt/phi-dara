@@ -17,6 +17,7 @@ import { formatBaht } from "@/lib/money";
 import { useProfile } from "../ProfileProvider";
 import { EntryForm } from "../money/EntryForm";
 import { useMoney } from "../money/useMoney";
+import { QuickPost } from "../social/QuickPost";
 
 const field = "rounded-xl border border-line bg-paper px-3 py-2 text-[15px] outline-none focus:border-sage";
 
@@ -76,17 +77,20 @@ export function QuickAdd({ className }: { className: string }) {
   );
 }
 
-/** Task or money: the money tab shows only when Money is turned on. */
+/** Task, money or a post: extra tabs show only when their section is on. */
 function QuickAddTabs({ onClose, onDone }: { onClose: () => void; onDone: (msg: string) => void }) {
   const t = useTranslations("QuickAdd");
   const sections = useProfile()?.sections;
-  const moneyOn = !sections || sections.includes("money");
-  const [tab, setTab] = useState<"task" | "money">("task");
+  const tabs = (["task", "money", "post"] as const).filter(
+    (k) => k === "task" || !sections || sections.includes(k === "money" ? "money" : "social"),
+  );
+  const [tab, setTab] = useState<"task" | "money" | "post">("task");
+  const label = { task: "tabTask", money: "tabMoney", post: "tabPost" } as const;
   return (
     <div className="flex flex-col gap-4">
-      {moneyOn && (
+      {tabs.length > 1 && (
         <div role="tablist" className="flex self-start rounded-full bg-paper p-0.5">
-          {(["task", "money"] as const).map((k) => (
+          {tabs.map((k) => (
             <button
               key={k}
               type="button"
@@ -95,12 +99,14 @@ function QuickAddTabs({ onClose, onDone }: { onClose: () => void; onDone: (msg: 
               onClick={() => setTab(k)}
               className={`rounded-full px-4 py-1.5 text-sm font-medium ${tab === k ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
             >
-              {t(k === "task" ? "tabTask" : "tabMoney")}
+              {t(label[k])}
             </button>
           ))}
         </div>
       )}
-      {tab === "task" ? <QuickAddForm onClose={onClose} onDone={onDone} /> : <QuickMoney onClose={onClose} onDone={onDone} />}
+      {tab === "task" && <QuickAddForm onClose={onClose} onDone={onDone} />}
+      {tab === "money" && <QuickMoney onClose={onClose} onDone={onDone} />}
+      {tab === "post" && <QuickPost onClose={onClose} onDone={onDone} />}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Logo } from "./Logo";
-import { LeafIcon, MoonIcon, SunIcon, WalletIcon } from "./icons";
+import { LeafIcon, MoonIcon, SparkIcon, SunIcon, WalletIcon } from "./icons";
 import { groupForPath, visibleGroups } from "@/lib/nav";
 import { ProfileMenu } from "./ProfileMenu";
 import { useProfile, useSaveProfile } from "./ProfileProvider";
@@ -107,7 +107,7 @@ export function BottomBar() {
         <Link
           key={g.key}
           href={g.tabs[0].href}
-          className={`flex flex-col items-center gap-1 px-6 py-1 text-xs ${
+          className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-1 text-center text-xs ${
             g.key === active.key ? "text-sage font-semibold" : "text-muted"
           }`}
         >
@@ -122,5 +122,6 @@ export function BottomBar() {
 function GroupIcon({ group, size }: { group: string; size?: number }) {
   if (group === "day") return <SunIcon size={size} />;
   if (group === "moneyGoals") return <WalletIcon size={size} />;
+  if (group === "social") return <SparkIcon size={size} />;
   return <LeafIcon size={size} />;
 }

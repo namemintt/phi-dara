@@ -2,6 +2,7 @@
 
 import { useMoneyToday } from "@/components/money/useMoneyToday";
 import { FocusGoal } from "@/components/goals/FocusGoal";
+import { ToPost } from "@/components/social/ToPost";
 import { formatBaht } from "@/lib/money";
 
 import { useTranslations } from "next-intl";
@@ -50,6 +51,7 @@ function TodayScreen({ today }: { today: DateKey }) {
     routines: !sections || sections.includes("routines"),
     habits: !sections || sections.includes("habits"),
     goals: !sections || sections.includes("goals"),
+    social: !sections || sections.includes("social"),
   };
   const [selected, setSelected] = useState<DateKey>(today);
   const days = weekDays(selected);
@@ -149,6 +151,7 @@ function TodayScreen({ today }: { today: DateKey }) {
           {show.routines && <SelfCareCard api={care} date={selected} part={steps} />}
           {show.habits && <HabitsCard api={care} date={selected} today={today} part={habits} />}
           {show.work && <ScheduleCard api={tasks} date={selected} google={google.on(selected)} />}
+          {show.social && <ToPost date={selected} today={today} />}
           {show.goals && <FocusGoal today={today} />}
         </div>
       )}

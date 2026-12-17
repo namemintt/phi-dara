@@ -29,6 +29,12 @@ export const WalletIcon = ({ size = 16 }: P) => (
     <path d="M3 10h18M16 14.5h2" />
   </svg>
 );
+export const SparkIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z" />
+    <path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z" />
+  </svg>
+);
 export const SearchIcon = ({ size = 18 }: P) => (
   <svg {...base(size)}>
     <circle cx="11" cy="11" r="7" />

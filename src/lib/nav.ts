@@ -1,8 +1,8 @@
 import type { SectionKey } from "./profile";
 
 export type NavGroup = {
-  key: "day" | "selfCare" | "moneyGoals";
-  tabs: { key: "today" | "tasks" | "projects" | "calendar" | "routines" | "habits" | "money" | "goals"; href: string; phase: string }[];
+  key: "day" | "selfCare" | "moneyGoals" | "social";
+  tabs: { key: "today" | "tasks" | "projects" | "calendar" | "routines" | "habits" | "money" | "goals" | "socialPlan" | "socialFeed" | "socialStats"; href: string; phase: string }[];
 };
 
 export const navGroups: NavGroup[] = [
@@ -29,7 +29,22 @@ export const navGroups: NavGroup[] = [
       { key: "goals", href: "/goals", phase: "Phase 5" },
     ],
   },
+  {
+    key: "social",
+    tabs: [
+      { key: "socialPlan", href: "/social/plan", phase: "Phase 6" },
+      { key: "socialFeed", href: "/social/feed", phase: "Phase 6" },
+      { key: "socialStats", href: "/social/stats", phase: "Phase 6" },
+    ],
+  },
 ];
+
+/** The on/off section a tab belongs to. */
+function sectionOf(tab: NavGroup["tabs"][number]["key"]): string {
+  if (tab === "projects") return "tasks"; // Projects come with Tasks.
+  if (tab.startsWith("social")) return "social";
+  return tab;
+}
 
 export function groupForPath(pathname: string, groups: NavGroup[] = navGroups) {
   return groups.find((g) => g.tabs.some((t) => pathname.startsWith(t.href))) ?? groups[0];
@@ -41,10 +56,7 @@ export function visibleGroups(enabled: SectionKey[] | null) {
   return navGroups
     .map((g) => ({
       ...g,
-      // Projects come with Tasks.
-      tabs: g.tabs.filter(
-        (t) => t.key === "today" || enabled.includes((t.key === "projects" ? "tasks" : t.key) as SectionKey),
-      ),
+      tabs: g.tabs.filter((t) => t.key === "today" || enabled.includes(sectionOf(t.key) as SectionKey)),
     }))
     .filter((g) => g.tabs.length > 0);
 }
