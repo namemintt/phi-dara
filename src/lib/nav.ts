@@ -1,3 +1,5 @@
+import type { SectionKey } from "./profile";
+
 export type NavGroup = {
   key: "day" | "selfCare";
   tabs: { key: "today" | "tasks" | "calendar" | "routines" | "habits"; href: string; phase: string }[];
@@ -21,6 +23,17 @@ export const navGroups: NavGroup[] = [
   },
 ];
 
-export function groupForPath(pathname: string) {
-  return navGroups.find((g) => g.tabs.some((t) => pathname.startsWith(t.href))) ?? navGroups[0];
+export function groupForPath(pathname: string, groups: NavGroup[] = navGroups) {
+  return groups.find((g) => g.tabs.some((t) => pathname.startsWith(t.href))) ?? groups[0];
+}
+
+/** Keeps only the tabs the person turned on (Today is always shown). */
+export function visibleGroups(enabled: SectionKey[] | null) {
+  if (!enabled) return navGroups;
+  return navGroups
+    .map((g) => ({
+      ...g,
+      tabs: g.tabs.filter((t) => t.key === "today" || enabled.includes(t.key as SectionKey)),
+    }))
+    .filter((g) => g.tabs.length > 0);
 }

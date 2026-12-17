@@ -25,12 +25,27 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isPublic = PUBLIC_PATHS.some((p) => request.nextUrl.pathname.startsWith(p));
-  if (!user && !isPublic) {
+  const path = request.nextUrl.pathname;
+  const isPublic = PUBLIC_PATHS.some((p) => path.startsWith(p));
+  const go = (pathname: string) => {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    url.pathname = pathname;
+    url.search = "";
     return NextResponse.redirect(url);
-  }
+  };
+
+  if (!user) return isPublic ? response : go("/login");
+  if (path.startsWith("/auth")) return response;
+
+  // Signed in: new accounts answer the welcome steps before anything else.
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("onboarded_at")
+    .eq("id", user.id)
+    .single();
+  const onboarded = Boolean(profile?.onboarded_at);
+  if (!onboarded && path !== "/welcome") return go("/welcome");
+  if (onboarded && (path === "/welcome" || path === "/login")) return go("/today");
   return response;
 }
 

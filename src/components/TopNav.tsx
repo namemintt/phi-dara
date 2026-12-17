@@ -5,7 +5,9 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Logo } from "./Logo";
 import { BellIcon, LeafIcon, MoonIcon, PlusIcon, SearchIcon, SunIcon } from "./icons";
-import { groupForPath, navGroups } from "@/lib/nav";
+import { groupForPath, visibleGroups } from "@/lib/nav";
+import { ProfileMenu } from "./ProfileMenu";
+import { useProfile } from "./ProfileProvider";
 import { TodayLabel } from "./TodayLabel";
 
 function toggleTheme() {
@@ -21,7 +23,8 @@ const iconButton =
 export function TopNav() {
   const t = useTranslations("Nav");
   const pathname = usePathname();
-  const active = groupForPath(pathname);
+  const navGroups = visibleGroups(useProfile()?.sections ?? null);
+  const active = groupForPath(pathname, navGroups);
 
   return (
     <header className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-5 sm:px-8">
@@ -62,12 +65,7 @@ export function TopNav() {
           <button aria-label={t("darkMode")} className={iconButton} onClick={toggleTheme}>
             <MoonIcon />
           </button>
-          <div
-            aria-label={t("profile")}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-sage text-paper font-semibold"
-          >
-            A
-          </div>
+          <ProfileMenu />
         </div>
       </div>
 
@@ -99,7 +97,8 @@ export function TopNav() {
 export function BottomBar() {
   const t = useTranslations("Nav");
   const pathname = usePathname();
-  const active = groupForPath(pathname);
+  const navGroups = visibleGroups(useProfile()?.sections ?? null);
+  const active = groupForPath(pathname, navGroups);
   return (
     <nav
       aria-label="Sections"

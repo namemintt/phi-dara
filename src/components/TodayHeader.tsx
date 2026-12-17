@@ -3,13 +3,15 @@
 import { useMessages, useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import { dayIndex, greetingKey } from "@/lib/encouragement";
+import { useProfile } from "./ProfileProvider";
 import { TodayLabel } from "./TodayLabel";
 
 const subscribe = () => () => {};
 // Snapshot = the current minute; stable within a render pass.
 const nowKey = () => Math.floor(Date.now() / 60_000);
 
-export function TodayHeader({ name }: { name: string }) {
+export function TodayHeader() {
+  const name = useProfile()?.name;
   const t = useTranslations("Greeting");
   const lines = useMessages().Encouragement as unknown as string[];
   const minute = useSyncExternalStore(subscribe, nowKey, () => null);
@@ -25,7 +27,7 @@ export function TodayHeader({ name }: { name: string }) {
   return (
     <div className="flex flex-col gap-2">
       <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-[44px]">
-        {t("withName", { greeting, name })}
+        {name ? t("withName", { greeting, name }) : greeting}
       </h1>
       <p className="text-[17px] text-ink-soft">{line}</p>
       <p className="text-sm text-muted">
