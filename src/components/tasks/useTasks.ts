@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { DateKey } from "@/lib/dates";
 import { TASKS_CHANGED } from "@/lib/events";
+import { PUSHED_FIELDS, pushTask } from "@/lib/google/client";
 import { TASK_COLUMNS, sortOrderFor, type Priority, type Task } from "@/lib/tasks";
 
 export type NewTask = {
@@ -12,9 +13,10 @@ export type NewTask = {
   time: string | null;
   priority: Priority;
   project_id?: string | null;
+  google_sync?: boolean;
 };
 export type TaskPatch = Partial<
-  Pick<Task, "title" | "date" | "time" | "priority" | "done_at" | "sort_order" | "project_id">
+  Pick<Task, "title" | "date" | "time" | "priority" | "done_at" | "sort_order" | "project_id" | "google_sync">
 >;
 
 /**
@@ -77,6 +79,13 @@ export function useTasks(
     setReloadKey((k) => k + 1); // put the screen back to what is saved
   }, []);
 
+  // Keeps the Google copy in step; a failure only shows a note, the task is saved.
+  const push = useCallback((id: string, remove = false) => {
+    pushTask(id, remove).then((err) => {
+      if (err) setError(googleMessage(err));
+    });
+  }, []);
+
   const add = useCallback(
     async (input: NewTask) => {
       const sameDay = tasks.filter((t) => t.date === input.date);
@@ -89,21 +98,25 @@ export function useTasks(
         done_at: null,
         sort_order: sortOrderFor(input.priority, sameDay),
         project_id: input.project_id ?? null,
+        google_sync: input.google_sync ?? false,
       };
       setTasks((list) => [...list, task]);
       const { error } = await supabase.from("tasks").insert(task);
       if (error) failed(error.message);
+      else if (task.google_sync) push(task.id);
     },
-    [supabase, tasks, failed],
+    [supabase, tasks, failed, push],
   );
 
   const update = useCallback(
     async (id: string, patch: TaskPatch) => {
+      const before = tasks.find((t) => t.id === id);
       setTasks((list) => list.map((t) => (t.id === id ? { ...t, ...patch } : t)));
       const { error } = await supabase.from("tasks").update(patch).eq("id", id);
       if (error) failed(error.message);
+      else if ((before?.google_sync || patch.google_sync !== undefined) && PUSHED_FIELDS.some((f) => f in patch)) push(id);
     },
-    [supabase, failed],
+    [supabase, tasks, failed, push],
   );
 
   /** Moves tasks to another day, placing each by its priority. */
@@ -130,8 +143,9 @@ export function useTasks(
       );
       const err = results.find((r) => r.error)?.error;
       if (err) failed(err.message);
+      else for (const p of patches) if (tasks.find((t) => t.id === p.id)?.google_sync) push(p.id);
     },
-    [supabase, tasks, failed],
+    [supabase, tasks, failed, push],
   );
 
   const toggle = useCallback(
@@ -141,14 +155,26 @@ export function useTasks(
 
   const remove = useCallback(
     async (id: string) => {
+      const task = tasks.find((t) => t.id === id);
       setTasks((list) => list.filter((t) => t.id !== id));
+      // Delete the Google copy first, while the task still says which event it is.
+      if (task?.google_sync) {
+        const err = await pushTask(id, true);
+        if (err) setError(googleMessage(err));
+      }
       const { error } = await supabase.from("tasks").delete().eq("id", id);
       if (error) failed(error.message);
     },
-    [supabase, failed],
+    [supabase, tasks, failed],
   );
 
   return { tasks, loaded, error, clearError: () => setError(null), add, update, moveTo, toggle, remove };
 }
 
 export type TasksApi = ReturnType<typeof useTasks>;
+
+function googleMessage(code: string) {
+  if (code === "nowrite" || code === "reconnect")
+    return "Saved, but Google Calendar needs permission again. Open Settings to allow adding tasks.";
+  return "Saved, but Google Calendar couldn't be updated. It will update next time you edit the task.";
+}

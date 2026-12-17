@@ -48,7 +48,12 @@ export type Connection = {
   refresh_token: string;
   access_token: string | null;
   access_expires_at: string | null;
+  can_write?: boolean;
+  write_calendar_id?: string | null;
 };
+
+export const CONNECTION_COLUMNS =
+  "user_id, google_email, refresh_token, access_token, access_expires_at, can_write, write_calendar_id";
 
 /** A working access token, refreshed when it is about to expire. "revoked" means reconnect. */
 export async function accessTokenFor(supabase: SupabaseClient, c: Connection): Promise<string | "revoked" | null> {

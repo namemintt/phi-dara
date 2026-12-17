@@ -401,7 +401,7 @@
     "connectHint": "See your Google Calendar events here.",
     "connect": "Connect",
     "reconnect": "Google Calendar needs to be connected again.",
-    "settingsBody": "Show events from your Google Calendar on Calendar and Today. Phi Dara can only read them; it never changes your Google Calendar.",
+    "settingsBody": "Show events from your Google Calendar on Calendar and Today. Phi Dara only reads them and never changes your own events.",
     "connectedAs": "Connected as {email}",
     "connectedNoEmail": "Connected",
     "disconnect": "Disconnect",
@@ -412,6 +412,13 @@
     "result_cancelled": "Connecting was cancelled.",
     "result_noscope": "Please tick “See your calendars” on Google's screen so Phi Dara can show your events.",
     "result_error": "Couldn't connect to Google. Please try again.",
-    "result_setup": "Google Calendar isn't switched on for this site yet."
+    "result_setup": "Google Calendar isn't switched on for this site yet.",
+    "addToGoogle": "Add to Google Calendar",
+    "needsDate": "(added once it has a date)",
+    "inGoogle": "In Google Calendar",
+    "writeTitle": "Add tasks to Google Calendar",
+    "writeBody": "Choose tasks to copy into a “Phi Dara” calendar in your Google account. Phi Dara can only change that one calendar.",
+    "writeAllow": "Allow adding tasks",
+    "writeOn": "On: tick “Add to Google Calendar” when you edit a task."
   }
 }

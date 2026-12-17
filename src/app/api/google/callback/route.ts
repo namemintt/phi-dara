@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { GOOGLE_WRITE_SCOPE } from "@/lib/google/push";
 import { GOOGLE_SCOPES, emailFromIdToken, exchangeCode } from "@/lib/google/server";
 
 // Google sends the person back here with ?code=… after they allow access.
@@ -34,6 +35,7 @@ export async function GET(request: NextRequest) {
     access_token: tokens.access_token,
     access_expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
     connected_at: new Date().toISOString(),
+    can_write: granted.includes(GOOGLE_WRITE_SCOPE),
   });
   return back(error ? "error" : "connected");
 }

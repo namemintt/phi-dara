@@ -13,9 +13,11 @@ export type Task = {
   done_at: string | null;
   sort_order: number;
   project_id: string | null;
+  /** copied to the "Phi Dara" calendar in Google */
+  google_sync?: boolean;
 };
 
-export const TASK_COLUMNS = "id, title, date, time, priority, done_at, sort_order, project_id";
+export const TASK_COLUMNS = "id, title, date, time, priority, done_at, sort_order, project_id, google_sync";
 
 export const priorityRank: Record<Priority, number> = { high: 0, medium: 1, low: 2, none: 3 };
 

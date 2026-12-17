@@ -3,8 +3,9 @@
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { loadGoogleStatus, type GoogleStatus } from "./useGoogleStatus";
 
-type Status = { configured: boolean; connected: boolean; email: string | null };
+type Status = GoogleStatus;
 const RESULTS = ["connected", "cancelled", "noscope", "error", "setup"] as const;
 
 /** Settings card: connect or disconnect Google Calendar (read-only). */
@@ -18,14 +19,11 @@ export function GoogleSettings({ className }: { className: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/google/status", { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<Status>) : null))
-      .then((s) => !cancelled && s && setStatus(s))
-      .catch(() => {});
+    loadGoogleStatus(reload > 0 || result !== null).then((s) => !cancelled && s && setStatus(s));
     return () => {
       cancelled = true;
     };
-  }, [reload]);
+  }, [reload, result]);
 
   async function disconnect() {
     setBusy(true);
@@ -68,6 +66,19 @@ export function GoogleSettings({ className }: { className: string }) {
           )
         )}
       </div>
+      {status?.connected && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+          <div className="min-w-0 flex-1 basis-64">
+            <p className="font-semibold">{t("writeTitle")}</p>
+            <p className="mt-1 text-sm text-muted">{status.canWrite ? t("writeOn") : t("writeBody")}</p>
+          </div>
+          {!status.canWrite && (
+            <a href="/api/google/connect?write=1" className="rounded-full bg-ink px-4 py-2.5 text-sm font-medium text-paper">
+              {t("writeAllow")}
+            </a>
+          )}
+        </div>
+      )}
       {result && (
         <p
           role="status"

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { formatDate, formatTime, type DateKey } from "@/lib/dates";
 import { isOverdue, priorityBg, sortOrderFor, type Priority, type Task } from "@/lib/tasks";
 import { ProjectPicker, ProjectTag } from "../projects/ProjectPicker";
+import { GoogleSyncToggle } from "../google/GoogleSyncToggle";
 import { PriorityPicker } from "./PriorityPicker";
 import type { TaskPatch, TasksApi } from "./useTasks";
 
@@ -21,6 +22,7 @@ type Props = {
 
 export function TaskRow({ task, api, today, showDate = false, hideProject = false, onDropTask }: Props) {
   const t = useTranslations("Tasks");
+  const g = useTranslations("Google");
   const [editing, setEditing] = useState(false);
   const [over, setOver] = useState(false);
   const done = Boolean(task.done_at);
@@ -99,6 +101,9 @@ export function TaskRow({ task, api, today, showDate = false, hideProject = fals
           <ProjectTag projectId={task.project_id} />
         </span>
       )}
+      {task.google_sync && task.date && (
+        <span title={g("inGoogle")} aria-label={g("inGoogle")} className="h-2.5 w-2.5 shrink-0 rounded-[3px] border-2 border-work" />
+      )}
       {!showDate && task.time && <span className="shrink-0 text-xs tabular-nums text-muted">{formatTime(task.time)}</span>}
       {isOverdue(task, today) && (
         <button
@@ -120,6 +125,7 @@ function TaskEditor({ task, api, onClose }: { task: Task; api: TasksApi; onClose
   const [time, setTime] = useState(task.time?.slice(0, 5) ?? "");
   const [priority, setPriority] = useState<Priority>(task.priority);
   const [projectId, setProjectId] = useState(task.project_id);
+  const [sync, setSync] = useState(Boolean(task.google_sync));
 
   function save(e: React.FormEvent) {
     e.preventDefault();
@@ -128,6 +134,7 @@ function TaskEditor({ task, api, onClose }: { task: Task; api: TasksApi; onClose
     // Only project tasks may go without a date.
     if (!date && !projectId) return;
     const patch: TaskPatch = { title: clean.slice(0, 500), time: time || null, priority, project_id: projectId };
+    if (sync !== Boolean(task.google_sync)) patch.google_sync = sync;
     if (date !== task.date) {
       api.moveTo([task.id], date);
     } else if (priority !== task.priority) {
@@ -162,6 +169,7 @@ function TaskEditor({ task, api, onClose }: { task: Task; api: TasksApi; onClose
           <PriorityPicker value={priority} onChange={setPriority} />
           <ProjectPicker value={projectId} onChange={setProjectId} />
         </div>
+        <GoogleSyncToggle checked={sync} onChange={setSync} hasDate={Boolean(date)} />
         {!date && !projectId && <p className="text-xs text-clay">{t("needDate")}</p>}
         <div className="flex items-center gap-2">
           <button type="submit" className="rounded-full bg-sage px-4 py-1.5 text-sm font-medium text-white dark:text-paper">

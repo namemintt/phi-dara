@@ -11,6 +11,8 @@ import { formatDate, toKey, type DateKey } from "@/lib/dates";
 import { notifyTasksChanged } from "@/lib/events";
 import { TASK_COLUMNS, sortOrderFor, type Priority, type Task } from "@/lib/tasks";
 import { Modal } from "./Modal";
+import { GoogleSyncToggle } from "../google/GoogleSyncToggle";
+import { pushTask } from "@/lib/google/client";
 
 const field = "rounded-xl border border-line bg-paper px-3 py-2 text-[15px] outline-none focus:border-sage";
 
@@ -79,6 +81,7 @@ function QuickAddForm({ onClose, onDone }: { onClose: () => void; onDone: (msg: 
   const [time, setTime] = useState("");
   const [priority, setPriority] = useState<Priority>("none");
   const [projectId, setProjectId] = useState<string | null>(null);
+  const [sync, setSync] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -105,6 +108,7 @@ function QuickAddForm({ onClose, onDone }: { onClose: () => void; onDone: (msg: 
       done_at: null,
       sort_order: sortOrderFor(priority, (same ?? []) as Task[]),
       project_id: projectId,
+      google_sync: sync,
     };
     const { error } = await supabase.from("tasks").insert(task);
     if (error) {
@@ -112,6 +116,7 @@ function QuickAddForm({ onClose, onDone }: { onClose: () => void; onDone: (msg: 
       setError(error.message);
       return;
     }
+    if (sync && day) await pushTask(task.id);
     notifyTasksChanged();
     const project = projects.find((p) => p.id === projectId)?.name ?? "";
     onDone(
@@ -171,6 +176,7 @@ function QuickAddForm({ onClose, onDone }: { onClose: () => void; onDone: (msg: 
           <ProjectPicker value={projectId} onChange={setProjectId} />
         </div>
       </div>
+      <GoogleSyncToggle checked={sync} onChange={setSync} hasDate={Boolean(date)} />
       {needDate && <NeedDate />}
       {error && <p className="text-sm text-clay">{error}</p>}
       <div className="flex justify-end gap-2 pt-1">

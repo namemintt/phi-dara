@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { accessTokenFor, googleConfigured, type Connection } from "@/lib/google/server";
+import { CONNECTION_COLUMNS, accessTokenFor, googleConfigured, type Connection } from "@/lib/google/server";
 import type { GoogleEvent } from "@/lib/google/events";
 
 const MAX_CALENDARS = 10;
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data: conn } = await supabase
     .from("google_connections")
-    .select("user_id, google_email, refresh_token, access_token, access_expires_at")
+    .select(CONNECTION_COLUMNS)
     .maybeSingle<Connection>();
   if (!googleConfigured || !conn) return NextResponse.json({ connected: false, events: [] });
 
@@ -38,7 +38,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ connected: true, reconnect: true, events: [] });
   }
   const list = listRes.ok ? ((await listRes.json()).items as { id: string; summary?: string; selected?: boolean }[]) : [];
-  const calendars = list.filter((c) => c.selected).slice(0, MAX_CALENDARS);
+  // Skip the "Phi Dara" calendar: those are our own tasks, already on screen.
+  const calendars = list.filter((c) => c.selected && c.id !== conn.write_calendar_id).slice(0, MAX_CALENDARS);
   if (!calendars.length) calendars.push({ id: "primary", summary: "Calendar" });
 
   const params = new URLSearchParams({
