@@ -107,3 +107,6 @@ create policy "own habits" on public.habits
   for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "own checkins" on public.checkins
   for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- The signup trigger function must not be callable through the API.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
