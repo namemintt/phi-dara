@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseConfigured, supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
+// /api/meta is called by Meta (and the Instagram/Facebook sign-in) without our session.
+const PUBLIC_PATHS = ["/login", "/auth", "/api/meta"];
 
 // Keeps the Supabase session fresh and sends signed-out visitors to /login.
 // Until Supabase keys are set, every page stays open so the UI can be built.
@@ -44,7 +45,7 @@ export async function proxy(request: NextRequest) {
   };
 
   if (!user) return isPublic ? response : go("/login");
-  if (path.startsWith("/auth")) return response;
+  if (path.startsWith("/auth") || path.startsWith("/api/meta")) return response;
 
   // Signed in: new accounts answer the welcome steps before anything else.
   const { data: profile } = await supabase

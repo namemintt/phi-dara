@@ -68,7 +68,45 @@ export type SocialPost = {
   shares: number | null;
   posted_at: string | null;
   sort_order: number;
+  /** id on Instagram/Facebook once it's live there */
+  external_id: string | null;
+  /** picture from Instagram/Facebook for posts pulled in from there */
+  image_url: string | null;
+  /** queued = Phi Dara sends it at publish_at */
+  publish_state: "queued" | "publishing" | "published" | "failed" | null;
+  publish_at: string | null;
+  publish_error: string | null;
 };
+
+/** A brand's linked Instagram account or Facebook Page (the token stays on the server). */
+export type SocialAccount = {
+  id: string;
+  brand_id: string;
+  platform: "ig" | "fb";
+  external_id: string;
+  username: string | null;
+  name: string | null;
+  picture_url: string | null;
+  token_expires_at: string | null;
+  connected_at: string;
+  last_synced_at: string | null;
+  last_error: string | null;
+};
+
+export const ACCOUNT_COLUMNS = "id, brand_id, platform, external_id, username, name, picture_url, token_expires_at, connected_at, last_synced_at, last_error";
+
+/** Platforms Phi Dara can post to and read numbers from. */
+export const CONNECTABLE = ["ig", "fb"] as const;
+export const canConnect = (p: Platform): p is "ig" | "fb" => p === "ig" || p === "fb";
+
+/** Why a post can't be sent automatically, or null if it can. */
+export function autoPostProblem(p: Pick<SocialPost, "platform" | "format" | "cover_path" | "caption" | "title">): "platform" | "format" | "image" | null {
+  if (!canConnect(p.platform)) return "platform";
+  if (p.platform === "ig" && !["post", "story"].includes(p.format)) return "format";
+  if (p.platform === "fb" && p.format !== "post") return "format";
+  if (p.platform === "ig" && !p.cover_path) return "image";
+  return null;
+}
 
 export type SocialIdea = {
   id: string;
@@ -83,7 +121,7 @@ export type FollowerLog = { id: string; brand_id: string; platform: Platform; da
 
 export const BRAND_COLUMNS = "id, name, handle, bio, link, color, pillars, weekly_goals, following, sort_order, archived_at";
 export const POST_COLUMNS =
-  "id, brand_id, title, platform, format, status, date, time, caption, hashtags, pillar, asset_url, post_url, cover_path, checklist, reach, likes, comments, saves, shares, posted_at, sort_order";
+  "id, brand_id, title, platform, format, status, date, time, caption, hashtags, pillar, asset_url, post_url, cover_path, checklist, reach, likes, comments, saves, shares, posted_at, sort_order, external_id, image_url, publish_state, publish_at, publish_error";
 export const IDEA_COLUMNS = "id, brand_id, text, pillar, platforms, pinned";
 export const FOLLOWER_COLUMNS = "id, brand_id, platform, date, followers";
 
@@ -143,6 +181,11 @@ export function newPost(brandId: string, patch: Partial<SocialPost> = {}): Socia
     shares: null,
     posted_at: null,
     sort_order: Date.now() / 1e6,
+    external_id: null,
+    image_url: null,
+    publish_state: null,
+    publish_at: null,
+    publish_error: null,
     ...patch,
   };
 }

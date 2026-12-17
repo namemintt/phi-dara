@@ -10,6 +10,8 @@ import {
   PLATFORMS,
   PLATFORM_INFO,
   STATUSES,
+  autoPostProblem,
+  canConnect,
   parseCount,
   type Brand,
   type ChecklistItem,
@@ -37,7 +39,7 @@ export function PostForm({
   onSaved?: () => void;
 }) {
   const t = useTranslations("Social");
-  const { savePost, removePost, uploadCover, covers } = useSocial();
+  const { savePost, removePost, uploadCover, covers, accounts, publishNow } = useSocial();
   const [draft, setDraft] = useState<SocialPost>(post);
   const [nums, setNums] = useState<Record<string, string>>(() =>
     Object.fromEntries(NUMBERS.map((k) => [k, post[k] === null ? "" : String(post[k])])),
@@ -45,6 +47,8 @@ export function PostForm({
   const [newItem, setNewItem] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(post.publish_state === "failed" ? post.publish_error : null);
   const file = useRef<HTMLInputElement>(null);
   const set = (patch: Partial<SocialPost>) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -52,13 +56,21 @@ export function PostForm({
   const captionLen = (draft.caption ?? "").length + (draft.hashtags ? draft.hashtags.length + 1 : 0);
   const badNumber = NUMBERS.some((k) => Number.isNaN(parseCount(nums[k])));
   const ready = draft.title.trim() && !badNumber;
-  const coverUrl = draft.cover_path ? covers.get(draft.cover_path) : undefined;
+  const coverUrl = draft.cover_path ? covers.get(draft.cover_path) : draft.image_url ?? undefined;
 
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!ready) return;
+  // Sending to Instagram/Facebook: only when this brand has that account linked.
+  const linked = canConnect(draft.platform) && accounts.some((a) => a.platform === draft.platform);
+  const problem = linked ? autoPostProblem(draft) : null;
+  const sent = draft.publish_state === "published" || (draft.status === "posted" && !!draft.external_id);
+  const canSend = linked && !problem && !sent && draft.status !== "posted";
+  const queued = draft.publish_state === "queued";
+  const needsTime = queued && (!draft.date || !draft.time);
+
+  /** The post as it should be saved, with the auto-post fields kept in step. */
+  function build(): SocialPost {
     const parsed = Object.fromEntries(NUMBERS.map((k) => [k, draft.status === "posted" ? parseCount(nums[k]) : post[k]]));
-    savePost({
+    const keepQueued = queued && canSend && draft.date && draft.time;
+    return {
       ...draft,
       ...parsed,
       title: draft.title.trim().slice(0, 120),
@@ -67,7 +79,27 @@ export function PostForm({
       asset_url: draft.asset_url?.trim() || null,
       post_url: draft.post_url?.trim() || null,
       posted_at: draft.status === "posted" ? (draft.posted_at ?? new Date().toISOString()) : null,
-    });
+      publish_state: keepQueued ? "queued" : draft.publish_state === "queued" ? null : draft.publish_state,
+      publish_at: keepQueued ? new Date(`${draft.date}T${draft.time}`).toISOString() : draft.publish_state === "queued" ? null : draft.publish_at,
+    };
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!ready || needsTime) return;
+    savePost(build());
+    onSaved?.();
+    onDone();
+  }
+
+  async function sendNow() {
+    if (!ready || !canSend) return;
+    setSending(true);
+    setSendError(null);
+    const ok = await savePost({ ...build(), publish_state: null, publish_at: null });
+    const error = ok === false ? null : await publishNow(draft.id);
+    setSending(false);
+    if (error) return setSendError(error);
     onSaved?.();
     onDone();
   }
@@ -190,6 +222,42 @@ export function PostForm({
 
       <Checklist items={draft.checklist} onChange={(checklist) => set({ checklist })} newItem={newItem} setNewItem={setNewItem} />
 
+      {linked && !sent && draft.status !== "posted" && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-line p-3">
+          {problem ? (
+            <p className="text-sm text-muted">{t(`autoProblem_${problem}`, { platform: PLATFORM_INFO[draft.platform].name })}</p>
+          ) : (
+            <>
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={queued}
+                  onChange={(e) => set({ publish_state: e.target.checked ? "queued" : null })}
+                  className="h-4 w-4 accent-[var(--sage)]"
+                />
+                {t("autoPost", { platform: PLATFORM_INFO[draft.platform].name })}
+              </label>
+              <p className={`text-xs ${needsTime ? "text-clay" : "text-muted"}`}>
+                {needsTime ? t("autoPostNeedsTime") : queued ? t("autoPostWhen", { date: draft.date!, time: draft.time! }) : t("autoPostHint")}
+              </p>
+            </>
+          )}
+          {sendError && (
+            <p role="alert" className="text-sm text-clay">
+              {t("sendFailed", { error: sendError })}
+            </p>
+          )}
+        </div>
+      )}
+      {sent && draft.post_url && (
+        <p className="text-sm text-muted">
+          {t("sentFromApp")}{" "}
+          <a href={draft.post_url} target="_blank" rel="noreferrer" className="font-medium text-sage underline">
+            {t("openPost")}
+          </a>
+        </p>
+      )}
+
       {draft.status === "posted" && (
         <div className="flex flex-col gap-3 rounded-2xl bg-sage-tint/40 p-3">
           <label className={label}>
@@ -215,7 +283,7 @@ export function PostForm({
         </div>
       )}
 
-      <div className="flex items-center gap-2 pt-1">
+      <div className="flex flex-wrap items-center gap-2 pt-1">
         {!isNew && (
           <button
             type="button"
@@ -232,7 +300,17 @@ export function PostForm({
         <button type="button" onClick={onDone} className="ml-auto h-10 rounded-full px-4 text-sm font-medium text-muted hover:text-ink">
           {t("cancel")}
         </button>
-        <button type="submit" disabled={!ready || uploading} className="h-10 rounded-full bg-sage px-5 text-sm font-semibold text-white disabled:opacity-50 dark:text-paper">
+        {canSend && (
+          <button
+            type="button"
+            onClick={sendNow}
+            disabled={!ready || uploading || sending}
+            className="h-10 rounded-full border border-sage px-4 text-sm font-semibold text-sage hover:bg-sage-tint disabled:opacity-50"
+          >
+            {sending ? t("sending") : t("postNow")}
+          </button>
+        )}
+        <button type="submit" disabled={!ready || uploading || sending || needsTime} className="h-10 rounded-full bg-sage px-5 text-sm font-semibold text-white disabled:opacity-50 dark:text-paper">
           {isNew ? t("addPost") : t("save")}
         </button>
       </div>

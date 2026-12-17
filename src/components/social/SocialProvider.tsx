@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { OTHER_VIEWS, SOCIAL_CHANGED, notifySocialChanged } from "@/lib/events";
 import {
+  ACCOUNT_COLUMNS,
   BRAND_COLUMNS,
   FOLLOWER_COLUMNS,
   IDEA_COLUMNS,
@@ -14,6 +15,7 @@ import {
   normalizePost,
   type Brand,
   type FollowerLog,
+  type SocialAccount,
   type SocialIdea,
   type SocialPost,
 } from "@/lib/social";
@@ -29,6 +31,7 @@ function useSocialState() {
   const [posts, setPosts] = useState<SocialPost[]>([]);
   const [ideas, setIdeas] = useState<SocialIdea[]>([]);
   const [followers, setFollowers] = useState<FollowerLog[]>([]);
+  const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [covers, setCovers] = useState<Map<string, string>>(new Map());
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,8 +107,11 @@ function useSocialState() {
       supabase.from("social_posts").select(POST_COLUMNS).eq("brand_id", brandId).order("date"),
       supabase.from("social_ideas").select(IDEA_COLUMNS).eq("brand_id", brandId).order("created_at", { ascending: false }),
       supabase.from("social_followers").select(FOLLOWER_COLUMNS).eq("brand_id", brandId).order("date"),
-    ]).then(([p, i, f]) => {
+      supabase.from("social_accounts").select(ACCOUNT_COLUMNS).eq("brand_id", brandId),
+    ]).then(([p, i, f, a]) => {
       if (cancelled) return;
+      // Linked accounts are optional; an error there shouldn't block the page.
+      setAccounts(((a.data ?? []) as SocialAccount[]).filter((x) => x.brand_id === brandId));
       const err = p.error ?? i.error ?? f.error;
       if (err) return setError(err.message);
       setPosts(((p.data ?? []) as SocialPost[]).map(normalizePost).filter((x) => x.brand_id === brandId));
@@ -120,26 +126,26 @@ function useSocialState() {
 
   // Short-lived links for cover images in the private bucket.
   const coverPaths = useMemo(() => posts.map((p) => p.cover_path).filter((x): x is string => Boolean(x)), [posts]);
+  // Paths already asked for, so a missing file isn't asked for again and again.
+  const asked = useRef(new Set<string>());
   useEffect(() => {
     if (!supabase) return;
-    const missing = coverPaths.filter((p) => !covers.has(p));
+    const missing = coverPaths.filter((p) => !asked.current.has(p));
     if (!missing.length) return;
-    let cancelled = false;
+    for (const p of missing) asked.current.add(p);
     supabase.storage
       .from(COVER_BUCKET)
       .createSignedUrls(missing, 60 * 60)
       .then(({ data }) => {
-        if (cancelled || !data) return;
+        const found = (data ?? []).filter((d) => d.path && d.signedUrl);
+        if (!found.length) return;
         setCovers((m) => {
           const next = new Map(m);
-          for (const d of data) if (d.path && d.signedUrl) next.set(d.path, d.signedUrl);
+          for (const d of found) next.set(d.path!, d.signedUrl!);
           return next;
         });
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [supabase, coverPaths, covers]);
+  }, [supabase, coverPaths]);
 
   const setBrandId = useCallback((id: string) => {
     localStorage.setItem(BRAND_KEY, id);
@@ -179,11 +185,12 @@ function useSocialState() {
     async (post: SocialPost) => {
       const exists = posts.some((p) => p.id === post.id);
       setPosts((list) => (exists ? list.map((p) => (p.id === post.id ? post : p)) : [...list, post]));
-      if (!supabase) return;
+      if (!supabase) return false;
       const ok = exists
         ? await check(supabase.from("social_posts").update(withoutId(post)).eq("id", post.id))
         : await check(supabase.from("social_posts").insert(post));
       if (ok) window.dispatchEvent(new Event(OTHER_VIEWS));
+      return ok;
     },
     [supabase, check, posts],
   );
@@ -213,14 +220,19 @@ function useSocialState() {
       const { data: auth } = await supabase.auth.getUser();
       const uid = auth.user?.id;
       if (!uid) return null;
-      const ext = (file.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
-      const path = `${uid}/${post.id}-${Date.now()}.${ext}`;
-      const { error } = await supabase.storage.from(COVER_BUCKET).upload(path, file, { contentType: file.type, upsert: true });
+      // Instagram only takes JPEG, so every cover is stored as one.
+      const jpeg = await toJpeg(file).catch(() => null);
+      if (!jpeg) {
+        setError("That image couldn't be read. Try a JPEG or PNG.");
+        return null;
+      }
+      const path = `${uid}/${post.id}-${Date.now()}.jpg`;
+      const { error } = await supabase.storage.from(COVER_BUCKET).upload(path, jpeg, { contentType: "image/jpeg", upsert: true });
       if (error) {
         setError(error.message);
         return null;
       }
-      setCovers((m) => new Map(m).set(path, URL.createObjectURL(file)));
+      setCovers((m) => new Map(m).set(path, URL.createObjectURL(jpeg)));
       if (post.cover_path) supabase.storage.from(COVER_BUCKET).remove([post.cover_path]);
       return path;
     },
@@ -268,8 +280,77 @@ function useSocialState() {
     [supabase, check],
   );
 
+  /** Calls the "meta" Edge Function, which holds the Instagram/Facebook tokens. */
+  const meta = useCallback(
+    async <T,>(body: Record<string, unknown>): Promise<T> => {
+      if (!supabase) throw new Error("Not connected to the database.");
+      const { data, error } = await supabase.functions.invoke("meta", { body });
+      if (error) {
+        const detail = await (error as { context?: Response }).context?.json?.().catch(() => null);
+        throw new Error(detail?.error ?? error.message);
+      }
+      return data as T;
+    },
+    [supabase],
+  );
+
+  const connect = useCallback(
+    async (platform: "ig" | "fb") => {
+      if (!brandId) return;
+      try {
+        const { url } = await meta<{ url: string }>({ action: "connect", platform, brandId, origin: window.location.origin });
+        window.location.href = url;
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    },
+    [meta, brandId],
+  );
+
+  const disconnect = useCallback(
+    (id: string) => {
+      setAccounts((list) => list.filter((a) => a.id !== id));
+      if (supabase) check(supabase.from("social_accounts").delete().eq("id", id));
+    },
+    [supabase, check],
+  );
+
+  const syncNow = useCallback(async () => {
+    if (!brandId) return;
+    try {
+      await meta({ action: "sync", brandId });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setReloadKey((k) => k + 1);
+  }, [meta, brandId]);
+
+  /** Sends a post to Instagram/Facebook right now. Returns the error message, if any. */
+  const publishNow = useCallback(
+    async (postId: string) => {
+      setPosts((list) => list.map((p) => (p.id === postId ? { ...p, publish_state: "publishing", publish_error: null } : p)));
+      try {
+        const { post } = await meta<{ post: SocialPost }>({ action: "publish", postId });
+        setPosts((list) => list.map((p) => (p.id === postId ? normalizePost(post) : p)));
+        window.dispatchEvent(new Event(OTHER_VIEWS));
+        return null;
+      } catch (e) {
+        const msg = (e as Error).message;
+        setPosts((list) => list.map((p) => (p.id === postId ? { ...p, publish_state: "failed", publish_error: msg } : p)));
+        return msg;
+      }
+    },
+    [meta],
+  );
+
   const brand = brands.find((b) => b.id === brandId) ?? null;
   return {
+    accounts,
+    meta,
+    connect,
+    disconnect,
+    syncNow,
+    publishNow,
     brands,
     brand,
     setBrandId,
@@ -293,6 +374,21 @@ function useSocialState() {
   };
 }
 
+
+/** Re-encodes an image as a JPEG, at most 1440 px wide (Instagram's size). */
+async function toJpeg(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1440 / bitmap.width);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("encode"))), "image/jpeg", 0.9));
+}
 
 function withoutId<T extends { id: string }>(row: T): Omit<T, "id"> {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

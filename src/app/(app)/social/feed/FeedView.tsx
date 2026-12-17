@@ -6,6 +6,7 @@ import { useMemo, useRef, useState } from "react";
 import { Check } from "@/components/Check";
 import { moneyField } from "@/components/money/EntryForm";
 import { BrandAvatar, BrandForm, BrandSwitcher } from "@/components/social/BrandSwitcher";
+import { Connections, MetaReturn } from "@/components/social/Connections";
 import { PostForm } from "@/components/social/PostForm";
 import { useSocial } from "@/components/social/SocialProvider";
 import { PlatformBadge, Segmented, StatusPill, socialCard } from "@/components/social/parts";
@@ -68,6 +69,7 @@ function FeedScreen({ today }: { today: DateKey }) {
         </button>
       </div>
 
+      <MetaReturn />
       {api.error && <ErrorNote message={api.error} onClose={api.clearError} />}
 
       {!api.loaded || !brand ? (
@@ -111,6 +113,7 @@ function FeedScreen({ today }: { today: DateKey }) {
 
           <div className="flex flex-col gap-5">
             {selected && <Detail key={`${selected.id}:${selected.caption ?? ""}`} post={selected} onEdit={() => setEditing({ post: selected, isNew: false })} />}
+            <Connections />
             <section className={`${socialCard} bg-paper/60`}>
               <h2 className="text-base font-semibold">{t("howTitle")}</h2>
               <p className="mt-1 text-sm text-ink-soft">{t("howBody")}</p>
@@ -183,7 +186,7 @@ function Tile({
   const { covers } = useSocial();
   const [over, setOver] = useState(false);
   const planned = post.status !== "posted";
-  const cover = post.cover_path ? covers.get(post.cover_path) : undefined;
+  const cover = post.cover_path ? covers.get(post.cover_path) : (post.image_url ?? undefined);
   const icon = post.format === "reel" || post.format === "video" || post.format === "live" ? "▶" : post.format === "carousel" ? "❐" : null;
   return (
     <button
@@ -231,7 +234,7 @@ function Detail({ post, onEdit }: { post: SocialPost; onEdit: () => void }) {
   const [caption, setCaption] = useState(post.caption ?? "");
   const [uploading, setUploading] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const cover = post.cover_path ? covers.get(post.cover_path) : undefined;
+  const cover = post.cover_path ? covers.get(post.cover_path) : (post.image_url ?? undefined);
   const limit = PLATFORM_INFO[post.platform].limit;
   const len = caption.length + (post.hashtags ? post.hashtags.length + 1 : 0);
 
@@ -302,6 +305,10 @@ function Detail({ post, onEdit }: { post: SocialPost; onEdit: () => void }) {
           ))}
         </div>
       )}
+      {post.publish_state === "queued" && post.publish_at && (
+        <p className="text-sm text-sage">⏱ {t("autoPostWhen", { date: post.date ?? "", time: post.time ?? "" })}</p>
+      )}
+      {post.publish_state === "failed" && post.publish_error && <p className="text-sm text-clay">{t("sendFailed", { error: post.publish_error })}</p>}
       {post.status !== "posted" && (
         <button
           type="button"
