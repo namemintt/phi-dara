@@ -17,7 +17,9 @@ import { TodayHeader } from "@/components/TodayHeader";
 import { ProjectTag } from "@/components/projects/ProjectPicker";
 import { addDays, formatDate, formatTime, weekDays, type DateKey } from "@/lib/dates";
 import { colorOf, habitStreak, routineBg, stepRunsOn, type Habit } from "@/lib/selfcare";
-import { isOverdue, priorityBg, sortTasks } from "@/lib/tasks";
+import { isOverdue, priorityBg, sortTasks, type Task } from "@/lib/tasks";
+import { useGoogleEvents } from "@/components/google/useGoogleEvents";
+import type { DayEvent } from "@/lib/google/events";
 import { useToday } from "@/lib/useToday";
 
 const HISTORY_DAYS = 400;
@@ -48,6 +50,7 @@ function TodayScreen({ today }: { today: DateKey }) {
   const days = weekDays(selected);
   const lastDay = days[6] > today ? days[6] : today;
   const tasks = useTasks(days[0], lastDay, today);
+  const google = useGoogleEvents(selected, selected);
   const care = useSelfCare(days[0], lastDay, addDays(today, -HISTORY_DAYS));
 
   const workOf = (d: DateKey): Part => {
@@ -139,7 +142,7 @@ function TodayScreen({ today }: { today: DateKey }) {
           {show.work && <WorkCard api={tasks} date={selected} today={today} part={work} />}
           {show.routines && <SelfCareCard api={care} date={selected} part={steps} />}
           {show.habits && <HabitsCard api={care} date={selected} today={today} part={habits} />}
-          {show.work && <ScheduleCard api={tasks} date={selected} />}
+          {show.work && <ScheduleCard api={tasks} date={selected} google={google.on(selected)} />}
         </div>
       )}
     </div>
@@ -336,27 +339,57 @@ function HabitLine({ habit, api, date, today }: { habit: Habit; api: SelfCareApi
   );
 }
 
-function ScheduleCard({ api, date }: { api: TasksApi; date: DateKey }) {
+function ScheduleCard({ api, date, google }: { api: TasksApi; date: DateKey; google: DayEvent[] }) {
   const t = useTranslations("Today");
+  const g = useTranslations("Google");
   const timed = sortTasks(api.tasks.filter((x) => x.date === date && x.time));
+  // Merge Google events with timed tasks, in time order; all-day events go first.
+  const rows = [
+    ...google.map((item) => ({ key: `g:${item.event.id}`, time: item.time ?? "", item, task: null })),
+    ...timed.map((task) => ({ key: task.id, time: task.time!, item: null, task })),
+  ].sort((a, b) => a.time.localeCompare(b.time));
   return (
     <Card title={t("schedule")} href="/calendar" color="bg-amber">
-      {timed.length === 0 ? (
+      {rows.length === 0 ? (
         <p className="text-sm text-muted">{t("noSchedule")}</p>
       ) : (
         <ol className="flex flex-col">
-          {timed.map((task) => (
-            <li key={task.id} className="flex items-center gap-4 border-l-2 border-line py-2 pl-4">
-              <span className="w-16 shrink-0 text-sm font-semibold tabular-nums">{formatTime(task.time!)}</span>
-              <span className={`min-w-0 flex-1 truncate text-[15px] ${task.done_at ? "text-muted line-through opacity-70" : ""}`}>
-                {task.title}
-              </span>
-              <span className={`h-2 w-2 shrink-0 rounded-full ${priorityBg[task.priority]}`} />
-            </li>
-          ))}
+          {rows.map(({ key, item, task }) =>
+            item ? (
+              <li key={key} className="flex items-center gap-4 border-l-2 border-work/50 py-2 pl-4">
+                <span className="w-16 shrink-0 text-sm font-semibold tabular-nums">
+                  {item.time ? formatTime(item.time) : g("allDay")}
+                </span>
+                <a
+                  href={item.event.link ?? undefined}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={g("openInGoogle")}
+                  className="min-w-0 flex-1 truncate text-[15px] hover:underline"
+                >
+                  {item.event.title}
+                </a>
+                <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] border-2 border-work" title={g("title")} />
+              </li>
+            ) : (
+              <TimedRow key={key} task={task!} />
+            ),
+          )}
         </ol>
       )}
     </Card>
+  );
+}
+
+function TimedRow({ task }: { task: Task }) {
+  return (
+    <li className="flex items-center gap-4 border-l-2 border-line py-2 pl-4">
+      <span className="w-16 shrink-0 text-sm font-semibold tabular-nums">{formatTime(task.time!)}</span>
+      <span className={`min-w-0 flex-1 truncate text-[15px] ${task.done_at ? "text-muted line-through opacity-70" : ""}`}>
+        {task.title}
+      </span>
+      <span className={`h-2 w-2 shrink-0 rounded-full ${priorityBg[task.priority]}`} />
+    </li>
   );
 }
 

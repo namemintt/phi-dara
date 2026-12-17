@@ -1,12 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { AddTaskForm } from "@/components/tasks/AddTaskForm";
 import { DateNav, ErrorNote } from "@/components/tasks/DateNav";
 import { TaskList } from "@/components/tasks/TaskList";
 import { useTasks, type TasksApi } from "@/components/tasks/useTasks";
-import { addDays, addMonths, formatDate, monthGrid, sameMonth, weekDays, type DateKey } from "@/lib/dates";
+import { GoogleEventRow } from "@/components/google/GoogleEventRow";
+import { useGoogleEvents } from "@/components/google/useGoogleEvents";
+import type { DayEvent } from "@/lib/google/events";
+import { addDays, addMonths, formatDate, formatTime, monthGrid, sameMonth, weekDays, type DateKey } from "@/lib/dates";
 import { isOverdue, priorityBg, sortTasks, type Task } from "@/lib/tasks";
 import { useToday } from "@/lib/useToday";
 
@@ -26,6 +30,8 @@ function CalendarScreen({ today }: { today: DateKey }) {
 
   const days = view === "month" ? monthGrid(selected) : weekDays(selected);
   const api = useTasks(days[0], days[days.length - 1], null);
+  const google = useGoogleEvents(days[0], days[days.length - 1]);
+  const g = useTranslations("Google");
   const byDay = new Map<DateKey, Task[]>();
   for (const task of api.tasks) if (task.date) byDay.set(task.date, [...(byDay.get(task.date) ?? []), task]);
 
@@ -71,6 +77,7 @@ function CalendarScreen({ today }: { today: DateKey }) {
                 key={day}
                 day={day}
                 tasks={sortTasks(byDay.get(day) ?? [])}
+                events={google.on(day)}
                 api={api}
                 today={today}
                 selected={day === selected}
@@ -89,6 +96,23 @@ function CalendarScreen({ today }: { today: DateKey }) {
           <TaskList tasks={byDay.get(selected) ?? []} api={api} today={today} date={selected} empty={t("emptyDay")} />
           <AddTaskForm date={selected} onAdd={api.add} />
           <p className="px-2 text-xs text-muted">{t("dragHint")}</p>
+          {google.on(selected).length > 0 && (
+            <div className="border-t border-line pt-3">
+              <h3 className="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">{g("fromGoogle")}</h3>
+              {google.on(selected).map((item) => (
+                <GoogleEventRow key={item.event.id} item={item} />
+              ))}
+            </div>
+          )}
+          {(google.connected === false || google.reconnect) && (
+            <Link
+              href="/settings#google"
+              className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-line px-3 py-2 text-sm text-ink-soft hover:border-sage"
+            >
+              {google.reconnect ? g("reconnect") : g("connectHint")}
+              <span className="shrink-0 font-medium text-sage">{g("connect")}</span>
+            </Link>
+          )}
         </aside>
       </div>
     </div>
@@ -98,6 +122,7 @@ function CalendarScreen({ today }: { today: DateKey }) {
 function DayCell({
   day,
   tasks,
+  events,
   api,
   today,
   selected,
@@ -107,6 +132,7 @@ function DayCell({
 }: {
   day: DateKey;
   tasks: Task[];
+  events: DayEvent[];
   api: TasksApi;
   today: DateKey;
   selected: boolean;
@@ -116,8 +142,11 @@ function DayCell({
 }) {
   const t = useTranslations("Calendar");
   const [over, setOver] = useState(false);
-  const shown = tall ? tasks : tasks.slice(0, MAX_BARS);
-  const hidden = tasks.length - shown.length;
+  // Google events come first (they're fixed appointments), then tasks.
+  const roomForEvents = tall ? events.length : Math.min(events.length, MAX_BARS);
+  const shownEvents = events.slice(0, roomForEvents);
+  const shown = tall ? tasks : tasks.slice(0, Math.max(0, MAX_BARS - shownEvents.length));
+  const hidden = tasks.length - shown.length + events.length - shownEvents.length;
   const hasOverdue = tasks.some((x) => isOverdue(x, today));
   const isToday = day === today;
 
@@ -160,6 +189,9 @@ function DayCell({
 
       {/* Phones: dots */}
       <div className="flex flex-wrap gap-0.5 sm:hidden">
+        {events.slice(0, 2).map((item) => (
+          <span key={item.event.id} className="h-1.5 w-1.5 rounded-full border border-work" />
+        ))}
         {tasks.slice(0, 4).map((task) => (
           <span key={task.id} className={`h-1.5 w-1.5 rounded-full ${priorityBg[task.priority]} ${task.done_at ? "opacity-40" : ""}`} />
         ))}
@@ -167,6 +199,16 @@ function DayCell({
 
       {/* Larger screens: bars */}
       <ul className="hidden flex-col gap-1 sm:flex">
+        {shownEvents.map((item) => (
+          <li
+            key={item.event.id}
+            title={item.event.title}
+            className="flex items-center gap-1.5 rounded-md border border-work/40 px-1.5 py-0.5 text-xs text-ink-soft"
+          >
+            {item.time && <span className="shrink-0 tabular-nums text-muted">{formatTime(item.time)}</span>}
+            <span className={tall ? "break-words" : "truncate"}>{item.event.title}</span>
+          </li>
+        ))}
         {shown.map((task) => (
           <li
             key={task.id}

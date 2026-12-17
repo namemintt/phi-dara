@@ -391,5 +391,27 @@
     "notFoundTitle": "This page drifted off",
     "notFoundBody": "We couldn't find what you were looking for.",
     "loading": "Loading…"
+  },
+  "Google": {
+    "title": "Google Calendar",
+    "fromGoogle": "From Google Calendar",
+    "allDay": "All day",
+    "until": "until {time}",
+    "openInGoogle": "Open in Google Calendar",
+    "connectHint": "See your Google Calendar events here.",
+    "connect": "Connect",
+    "reconnect": "Google Calendar needs to be connected again.",
+    "settingsBody": "Show events from your Google Calendar on Calendar and Today. Phi Dara can only read them; it never changes your Google Calendar.",
+    "connectedAs": "Connected as {email}",
+    "connectedNoEmail": "Connected",
+    "disconnect": "Disconnect",
+    "disconnecting": "Disconnecting…",
+    "connectButton": "Connect Google Calendar",
+    "notSetUp": "Google Calendar isn't switched on for this site yet.",
+    "result_connected": "Google Calendar is connected.",
+    "result_cancelled": "Connecting was cancelled.",
+    "result_noscope": "Please tick “See your calendars” on Google's screen so Phi Dara can show your events.",
+    "result_error": "Couldn't connect to Google. Please try again.",
+    "result_setup": "Google Calendar isn't switched on for this site yet."
   }
 }

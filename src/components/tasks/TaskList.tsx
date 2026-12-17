@@ -43,7 +43,7 @@ export function TaskList({
 
   return (
     <ul
-      className="flex min-h-10 flex-col"
+      className="@container flex min-h-10 flex-col"
       onDragOver={(e) => {
         if (date && e.dataTransfer.types.includes("text/task-id")) e.preventDefault();
       }}

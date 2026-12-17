@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useProfile, useSaveProfile } from "@/components/ProfileProvider";
 import { Toggle } from "@/components/Toggle";
+import { GoogleSettings } from "@/components/google/GoogleSettings";
 import { createClient } from "@/lib/supabase/client";
 import { ALL_SECTIONS, type Profile, type Reminders, type SectionKey } from "@/lib/profile";
 import { applyTheme, readTheme, type ThemeChoice } from "@/lib/theme";
@@ -137,6 +138,8 @@ function SettingsForm({ profile }: { profile: Profile }) {
           </Row>
         </div>
       </section>
+
+      <GoogleSettings className={card} />
 
       <ThemeCard />
 

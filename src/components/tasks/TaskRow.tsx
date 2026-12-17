@@ -89,13 +89,13 @@ export function TaskRow({ task, api, today, showDate = false, hideProject = fals
         )}
         {/* On phones the tag sits under the title so the title keeps its room */}
         {!showDate && !hideProject && task.project_id && (
-          <span className="flex min-w-0 sm:hidden">
+          <span className="flex min-w-0 @lg:hidden">
             <ProjectTag projectId={task.project_id} />
           </span>
         )}
       </div>
       {!showDate && !hideProject && task.project_id && (
-        <span className="hidden min-w-0 shrink sm:flex">
+        <span className="hidden min-w-0 shrink @lg:flex">
           <ProjectTag projectId={task.project_id} />
         </span>
       )}
