@@ -31,8 +31,9 @@ function FeedScreen({ today }: { today: DateKey }) {
   const available = useMemo(() => {
     const set = new Set<Platform>(Object.keys(brand?.weekly_goals ?? {}) as Platform[]);
     for (const p of api.posts) set.add(p.platform);
-    const list = PLATFORMS.filter((p) => set.has(p) && FEED_PLATFORMS.includes(p));
-    return list.length ? list : (["ig"] as Platform[]);
+    // Instagram, TikTok and Facebook are always there; others once they have posts.
+    for (const p of ["ig", "tt", "fb"] as Platform[]) set.add(p);
+    return PLATFORMS.filter((p) => set.has(p) && FEED_PLATFORMS.includes(p));
   }, [api.posts, brand]);
   const [platform, setPlatform] = useState<Platform>("ig");
   const current = available.includes(platform) ? platform : available[0];
@@ -56,9 +57,7 @@ function FeedScreen({ today }: { today: DateKey }) {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-1 text-3xl font-bold tracking-tight">{t("feedTitle")}</h1>
         <BrandSwitcher />
-        {available.length > 1 && (
-          <Segmented label={t("platform")} value={current} onChange={setPlatform} options={available.map((p) => ({ value: p, label: PLATFORM_INFO[p].name }))} />
-        )}
+        <Segmented label={t("platform")} value={current} onChange={setPlatform} options={available.map((p) => ({ value: p, label: PLATFORM_INFO[p].name }))} />
         <p className="text-sm text-muted">{t("feedHint")}</p>
         <button
           type="button"
