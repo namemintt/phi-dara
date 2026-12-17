@@ -18,7 +18,7 @@ Without Supabase keys every page is open, so the UI can be built first. Once the
 
 1. Create a project at supabase.com.
 2. Run `supabase/migrations/0001_init.sql` in the SQL editor (or `supabase db push`).
-3. Auth → Email: turn on email OTP and edit the "Magic Link" email template to show `{{ .Token }}` (the 6-digit code).
+3. Auth → URL Configuration: set Site URL to your Vercel URL and add `<site>/auth/callback` and `http://localhost:3000/auth/callback` to Redirect URLs. Sign-in uses the emailed link; if you later set up custom SMTP you can add `{{ .Token }}` to the template to send a 6-digit code instead.
 4. Copy the project URL and publishable key into `.env.local` and into Vercel → Settings → Environment Variables.
 
 ## Deploy

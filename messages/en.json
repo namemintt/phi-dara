@@ -47,12 +47,13 @@
   },
   "Login": {
     "title": "Sign in to Phi Dara",
-    "subtitle": "We'll email you a 6-digit code. No password needed.",
+    "subtitle": "We'll email you a sign-in link. No password needed.",
     "email": "Email",
-    "sendCode": "Send code",
-    "code": "6-digit code",
+    "sendCode": "Email me a link",
+    "code": "6-digit code (if your email has one)",
     "verify": "Sign in",
-    "sent": "Check your inbox for the code.",
-    "notConfigured": "Supabase isn't connected yet. Add the keys in .env.local to turn on sign-in."
+    "sent": "Check your inbox and open the link in this browser. If the email shows a 6-digit code instead, enter it below.",
+    "notConfigured": "Supabase isn't connected yet. Add the keys in .env.local to turn on sign-in.",
+    "linkError": "That link didn't work or has expired. Please ask for a new one."
   }
 }

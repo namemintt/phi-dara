@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -18,7 +18,8 @@ export function LoginForm() {
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const linkFailed = useSearchParams().get("error") === "link";
+  const [error, setError] = useState<string | null>(linkFailed ? t("linkError") : null);
 
   if (!supabaseConfigured) {
     return <p className="mt-6 rounded-xl bg-sage-tint p-4 text-sm text-ink-soft">{t("notConfigured")}</p>;
@@ -30,7 +31,11 @@ export function LoginForm() {
     setError(null);
     const { error } = await createClient().auth.signInWithOtp({
       email,
-      options: { shouldCreateUser: true },
+      options: {
+        shouldCreateUser: true,
+        // Used when the email holds a sign-in link instead of a code
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+      },
     });
     setBusy(false);
     if (error) setError(error.message);
