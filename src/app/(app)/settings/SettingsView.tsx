@@ -8,7 +8,7 @@ import { Toggle } from "@/components/Toggle";
 import { GoogleSettings } from "@/components/google/GoogleSettings";
 import { createClient } from "@/lib/supabase/client";
 import { ALL_SECTIONS, type Profile, type Reminders, type SectionKey } from "@/lib/profile";
-import { applyTheme, readTheme, type ThemeChoice } from "@/lib/theme";
+import { PALETTES, PALETTE_SWATCH, applyPalette, applyTheme, readPalette, readTheme, type Palette, type ThemeChoice } from "@/lib/theme";
 
 const DEFAULT_REMINDERS: Reminders = { timed: true, missed: true, morningSummary: true, morningTime: "07:30" };
 const card = "rounded-[20px] border border-line bg-card p-5 sm:p-6";
@@ -193,6 +193,9 @@ function ThemeCard() {
   const stored = useSyncExternalStore(noop, readTheme, () => null);
   const [choice, setChoice] = useState<ThemeChoice | null>(null);
   const current = choice ?? stored;
+  const storedPalette = useSyncExternalStore(noop, readPalette, () => null);
+  const [palette, setPalette] = useState<Palette | null>(null);
+  const currentPalette = palette ?? storedPalette;
   const options: ThemeChoice[] = ["light", "dark", "system"];
   return (
     <section className={card}>
@@ -216,6 +219,35 @@ function ThemeCard() {
           </button>
         ))}
       </div>
+
+      <p className="mt-6 text-sm font-medium">{t("colors")}</p>
+      <div role="radiogroup" aria-label={t("colors")} className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">
+        {PALETTES.map((p) => {
+          const on = currentPalette === p;
+          const [accent, tint] = PALETTE_SWATCH[p];
+          return (
+            <button
+              key={p}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => {
+                setPalette(p);
+                applyPalette(p);
+              }}
+              className={`flex flex-col items-center gap-2 rounded-2xl border p-3 text-sm ${
+                on ? "border-ink bg-paper font-semibold" : "border-line hover:bg-paper"
+              }`}
+            >
+              <span className="relative h-10 w-10 overflow-hidden rounded-full" style={{ background: tint }} aria-hidden>
+                <span className="absolute inset-y-0 right-0 w-1/2" style={{ background: accent }} />
+              </span>
+              {t(`palette_${p}`)}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-xs text-muted">{t("themeDevice")}</p>
     </section>
   );
 }

@@ -381,7 +381,15 @@
     "saved": "Saved",
     "account": "Account",
     "signOut": "Sign out",
-    "unsaved": "You have unsaved changes."
+    "unsaved": "You have unsaved changes.",
+    "colors": "Colour theme",
+    "palette_sage": "Sage",
+    "palette_rose": "Rose",
+    "palette_ocean": "Ocean",
+    "palette_lavender": "Lavender",
+    "palette_sand": "Sand",
+    "palette_mocha": "Mocha",
+    "themeDevice": "Theme and colours are saved on this device."
   },
   "Errors": {
     "title": "Something went wrong",

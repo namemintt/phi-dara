@@ -38,6 +38,109 @@
   --lilac: #b8a8d8;
 }
 
+/* Colour themes picked in Settings: <html data-palette="…">. Only the base
+ * colours and the accent (named "sage" in classes) change; section colours stay. */
+html[data-palette="rose"] {
+  --paper: #faf5f4;
+  --card: #ffffff;
+  --line: #eedfdc;
+  --ink: #2b1f22;
+  --ink-soft: #4a3b3f;
+  --muted: #6b5a5e;
+  --sage: #a14f62;
+  --sage-tint: #f3dde2;
+}
+html.dark[data-palette="rose"] {
+  --paper: #1b1416;
+  --card: #251c1f;
+  --line: #3a2c30;
+  --ink: #f3eaec;
+  --ink-soft: #d9c8cc;
+  --muted: #a8979b;
+  --sage: #e09aaa;
+  --sage-tint: #3d2830;
+}
+html[data-palette="ocean"] {
+  --paper: #f3f6f8;
+  --card: #ffffff;
+  --line: #dbe4ea;
+  --ink: #1b2631;
+  --ink-soft: #384654;
+  --muted: #5a6875;
+  --sage: #2f6690;
+  --sage-tint: #d6e5f0;
+}
+html.dark[data-palette="ocean"] {
+  --paper: #111820;
+  --card: #18222c;
+  --line: #283744;
+  --ink: #e9f0f5;
+  --ink-soft: #c6d3de;
+  --muted: #93a3b1;
+  --sage: #8ec0e6;
+  --sage-tint: #1f3446;
+}
+html[data-palette="lavender"] {
+  --paper: #f6f5fa;
+  --card: #ffffff;
+  --line: #e2dfee;
+  --ink: #241f33;
+  --ink-soft: #433d55;
+  --muted: #635c75;
+  --sage: #6a55a3;
+  --sage-tint: #e4ddf3;
+}
+html.dark[data-palette="lavender"] {
+  --paper: #16141f;
+  --card: #1f1c2a;
+  --line: #322e42;
+  --ink: #eeebf6;
+  --ink-soft: #d0cae0;
+  --muted: #9f98b2;
+  --sage: #b9a6ec;
+  --sage-tint: #2f2848;
+}
+html[data-palette="sand"] {
+  --paper: #faf6f0;
+  --card: #ffffff;
+  --line: #ebe2d4;
+  --ink: #2b241b;
+  --ink-soft: #4a4034;
+  --muted: #6b5f50;
+  --sage: #a5582f;
+  --sage-tint: #f2e0cf;
+}
+html.dark[data-palette="sand"] {
+  --paper: #1b1712;
+  --card: #25201a;
+  --line: #3a3229;
+  --ink: #f4eee6;
+  --ink-soft: #dacfc1;
+  --muted: #a99d8e;
+  --sage: #e3a27a;
+  --sage-tint: #3d2c20;
+}
+html[data-palette="mocha"] {
+  --paper: #f5f2ef;
+  --card: #ffffff;
+  --line: #e3dcd5;
+  --ink: #2a2420;
+  --ink-soft: #463e38;
+  --muted: #675d55;
+  --sage: #6f5444;
+  --sage-tint: #e8ddd3;
+}
+html.dark[data-palette="mocha"] {
+  --paper: #1a1715;
+  --card: #24201d;
+  --line: #39322d;
+  --ink: #f2ede9;
+  --ink-soft: #d6cdc6;
+  --muted: #a69b93;
+  --sage: #c9a891;
+  --sage-tint: #3a2f28;
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-card: var(--card);
