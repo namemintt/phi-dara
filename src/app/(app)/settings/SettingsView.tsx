@@ -190,6 +190,8 @@ const noop = () => () => {};
 /** Theme changes right away; it's kept on this device. */
 function ThemeCard() {
   const t = useTranslations("Settings");
+  const save = useSaveProfile();
+  const remember = () => save({ appearance: { theme: readTheme(), palette: readPalette() } });
   const stored = useSyncExternalStore(noop, readTheme, () => null);
   const [choice, setChoice] = useState<ThemeChoice | null>(null);
   const current = choice ?? stored;
@@ -234,6 +236,7 @@ function ThemeCard() {
               onClick={() => {
                 setPalette(p);
                 applyPalette(p);
+                remember();
               }}
               className={`flex flex-col items-center gap-2 rounded-2xl border p-3 text-sm ${
                 on ? "border-ink bg-paper font-semibold" : "border-line hover:bg-paper"
@@ -247,7 +250,7 @@ function ThemeCard() {
           );
         })}
       </div>
-      <p className="mt-3 text-xs text-muted">{t("themeDevice")}</p>
+      <p className="mt-3 text-xs text-muted">{t("themeAccount")}</p>
     </section>
   );
 }

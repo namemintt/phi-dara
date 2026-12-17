@@ -389,7 +389,7 @@
     "palette_lavender": "Lavender",
     "palette_sand": "Sand",
     "palette_mocha": "Mocha",
-    "themeDevice": "Theme and colours are saved on this device."
+    "themeAccount": "Saved to your account, so your phone and computer match."
   },
   "Errors": {
     "title": "Something went wrong",

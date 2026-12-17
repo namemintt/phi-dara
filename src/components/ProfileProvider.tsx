@@ -4,8 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { createClient } from "@/lib/supabase/client";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import type { Profile } from "@/lib/profile";
+import { PALETTES, applyPalette, applyTheme, readPalette, readTheme, type Palette } from "@/lib/theme";
 
-type ProfilePatch = Partial<Pick<Profile, "name" | "sections" | "reminders">>;
+type ProfilePatch = Partial<Pick<Profile, "name" | "sections" | "reminders" | "appearance">>;
 type SaveProfile = (patch: ProfilePatch) => Promise<string | null>;
 
 const ProfileContext = createContext<Profile | null>(null);
@@ -23,10 +24,17 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       if (!data.user) return;
       const { data: row } = await supabase
         .from("profiles")
-        .select("id, name, locale, sections, reminders, onboarded_at")
+        .select("id, name, locale, sections, reminders, onboarded_at, appearance")
         .eq("id", data.user.id)
         .single();
-      if (!cancelled && row) setProfile(row as Profile);
+      if (cancelled || !row) return;
+      setProfile(row as Profile);
+      // Use the look saved on the account, so every device matches.
+      const look = (row as Profile).appearance;
+      if (look?.theme && look.theme !== readTheme()) applyTheme(look.theme);
+      if (look?.palette && (PALETTES as readonly string[]).includes(look.palette) && look.palette !== readPalette()) {
+        applyPalette(look.palette as Palette);
+      }
     });
     return () => {
       cancelled = true;

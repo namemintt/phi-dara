@@ -7,16 +7,13 @@ import { Logo } from "./Logo";
 import { LeafIcon, MoonIcon, SunIcon } from "./icons";
 import { groupForPath, visibleGroups } from "@/lib/nav";
 import { ProfileMenu } from "./ProfileMenu";
-import { useProfile } from "./ProfileProvider";
+import { useProfile, useSaveProfile } from "./ProfileProvider";
 import { TodayLabel } from "./TodayLabel";
 import { QuickAdd } from "./top/QuickAdd";
 import { RemindersPanel } from "./top/RemindersPanel";
 import { SearchPanel } from "./top/SearchPanel";
-import { applyTheme } from "@/lib/theme";
+import { applyTheme, readPalette } from "@/lib/theme";
 
-function toggleTheme() {
-  applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
-}
 
 const iconButton =
   "flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-ink hover:bg-sage-tint";
@@ -26,6 +23,13 @@ export function TopNav() {
   const pathname = usePathname();
   const navGroups = visibleGroups(useProfile()?.sections ?? null);
   const active = groupForPath(pathname, navGroups);
+  const save = useSaveProfile();
+
+  function toggleTheme() {
+    const theme = document.documentElement.classList.contains("dark") ? "light" : "dark";
+    applyTheme(theme);
+    save({ appearance: { theme, palette: readPalette() } });
+  }
 
   return (
     <header className="flex w-full flex-col gap-4 px-4 pt-5 sm:px-8 lg:px-12">

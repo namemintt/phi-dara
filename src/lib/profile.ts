@@ -16,4 +16,8 @@ export type Profile = {
   sections: SectionKey[];
   reminders: Reminders;
   onboarded_at: string | null;
+  /** light/dark and colour palette, shared by all devices */
+  appearance?: Appearance | null;
 };
+
+export type Appearance = { theme?: "light" | "dark" | "system"; palette?: string };
