@@ -243,5 +243,27 @@
         "unit": ""
       }
     ]
+  },
+  "Today": {
+    "viewing": "Viewing {date}",
+    "loading": "Loading…",
+    "nothingYet": "Nothing planned yet",
+    "work": "Work",
+    "selfCare": "Self-care",
+    "habits": "Habits",
+    "schedule": "Schedule",
+    "open": "Open",
+    "noTasks": "No tasks for this day. Add one below.",
+    "more": "+{count} more",
+    "overdue": "{count, plural, one {# task} other {# tasks}} unfinished from earlier",
+    "noRoutines": "No routines yet.",
+    "createRoutine": "Create a routine",
+    "noSteps": "No routine steps on this day.",
+    "noHabits": "No habits yet.",
+    "addHabit": "Add a habit",
+    "streak": "{count}-day streak",
+    "less": "One less for {name}",
+    "plus": "One more for {name}",
+    "noSchedule": "Nothing with a set time. Add a time to a task to see it here."
   }
 }
