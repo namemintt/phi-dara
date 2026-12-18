@@ -57,3 +57,57 @@ export const MoonIcon = ({ size = 18 }: P) => (
     <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
   </svg>
 );
+export const SuitcaseIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <rect x="3" y="7" width="18" height="13" rx="3" />
+    <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" />
+  </svg>
+);
+export const PinIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z" />
+    <circle cx="12" cy="9" r="2.5" />
+  </svg>
+);
+export const PlaneIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <path d="M2 16l20-6-3-3-7 2-5-5-2 1 3 6-4 1-2-1-1 1z" />
+  </svg>
+);
+export const BedIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <path d="M3 18V7M3 13h18v5M21 13a3 3 0 0 0-3-3h-7v3" />
+    <circle cx="7" cy="10.5" r="1.5" />
+  </svg>
+);
+export const TrainIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <rect x="5" y="3" width="14" height="14" rx="3" />
+    <path d="M5 11h14M8 21l2-4M16 21l-2-4" />
+  </svg>
+);
+export const TicketIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z" />
+  </svg>
+);
+export const LinkIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" />
+    <path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
+  </svg>
+);
+export const ShareIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <circle cx="18" cy="5" r="3" />
+    <circle cx="6" cy="12" r="3" />
+    <circle cx="18" cy="19" r="3" />
+    <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
+  </svg>
+);
+export const PdfIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5M12 12v6M9 15l3 3 3-3" />
+  </svg>
+);

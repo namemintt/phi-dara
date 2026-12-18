@@ -3,6 +3,7 @@
 import { useMoneyToday } from "@/components/money/useMoneyToday";
 import { FocusGoal } from "@/components/goals/FocusGoal";
 import { ToPost } from "@/components/social/ToPost";
+import { NextTrip } from "@/components/trips/NextTrip";
 import { formatBaht } from "@/lib/money";
 
 import { useTranslations } from "next-intl";
@@ -52,6 +53,7 @@ function TodayScreen({ today }: { today: DateKey }) {
     habits: !sections || sections.includes("habits"),
     goals: !sections || sections.includes("goals"),
     social: !sections || sections.includes("social"),
+    trips: !sections || sections.includes("trips"),
   };
   const [selected, setSelected] = useState<DateKey>(today);
   const days = weekDays(selected);
@@ -153,6 +155,7 @@ function TodayScreen({ today }: { today: DateKey }) {
           {show.work && <ScheduleCard api={tasks} date={selected} google={google.on(selected)} />}
           {show.social && <ToPost date={selected} today={today} />}
           {show.goals && <FocusGoal today={today} />}
+          {show.trips && <NextTrip today={today} />}
         </div>
       )}
     </div>
