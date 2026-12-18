@@ -163,9 +163,9 @@ function useTripState(id: string) {
 
   /** Stores a photo and returns its path, or null (with the error shown). */
   const uploadPhoto = useCallback(
-    async (file: File) => {
+    async (file: File, area?: "looks" | "board") => {
       if (!supabase) return null;
-      const up = await uploadTripPhoto(supabase, id, file);
+      const up = await uploadTripPhoto(supabase, id, file, area && me ? { area, userId: me } : undefined);
       if (!("path" in up) || !up.path) {
         setError(up.error ?? "Upload failed");
         return null;
@@ -173,7 +173,7 @@ function useTripState(id: string) {
       photos.remember(up.path, up.preview!);
       return up.path;
     },
-    [supabase, id, photos],
+    [supabase, id, photos, me],
   );
 
   const removePhoto = useCallback(

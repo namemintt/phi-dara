@@ -131,12 +131,12 @@ function GroupIcon({ group, size }: { group: string; size?: number }) {
 const TRIP_TABS = [
   { key: "overview", path: "" },
   { key: "itinerary", path: "/itinerary" },
-  { key: "outfits", path: null },
+  { key: "outfits", path: "/outfits" },
   { key: "budget", path: "/budget" },
-  { key: "memories", path: null },
+  { key: "memories", path: "/memories" },
 ] as const;
 
-/** Inside a trip: back to all trips, then the trip's pages. Later phases show as "Soon". */
+/** Inside a trip: back to all trips, then the trip's pages. */
 function TripTabs({ id, pathname }: { id: string; pathname: string }) {
   const t = useTranslations("Trips");
   const base = `/trips/${id}`;
@@ -147,14 +147,6 @@ function TripTabs({ id, pathname }: { id: string; pathname: string }) {
       </Link>
       <span aria-hidden className="mb-3 h-4 w-px shrink-0 bg-line" />
       {TRIP_TABS.map((tab) => {
-        if (tab.path === null) {
-          return (
-            <span key={tab.key} className="-mb-px flex shrink-0 items-center gap-1.5 border-b-2 border-transparent pb-3 text-[15px] text-muted/70">
-              {t(`tab.${tab.key}`)}
-              <span className="rounded-full bg-amber/20 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-ink-soft">{t("soon")}</span>
-            </span>
-          );
-        }
         const href = base + tab.path;
         const on = tab.path === "" ? pathname === base : pathname.startsWith(href);
         return (
