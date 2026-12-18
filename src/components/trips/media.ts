@@ -49,11 +49,15 @@ export async function toJpeg(file: File): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("encode"))), "image/jpeg", 0.85));
 }
 
-/** Uploads into the trip's folder and returns the stored path and a local preview. */
-export async function uploadTripPhoto(supabase: SupabaseClient, tripId: string, file: File) {
+/**
+ * Uploads into the trip's folder and returns the stored path and a local preview.
+ * `own` puts it in the person's own corner (<trip>/<area>/<user id>/), which
+ * anyone on the trip may write, Can view included.
+ */
+export async function uploadTripPhoto(supabase: SupabaseClient, tripId: string, file: File, own?: { area: "looks" | "board"; userId: string }) {
   const jpeg = await toJpeg(file).catch(() => null);
   if (!jpeg) return { error: "That image couldn't be read. Try a JPEG or PNG." };
-  const path = `${tripId}/${crypto.randomUUID()}.jpg`;
+  const path = own ? `${tripId}/${own.area}/${own.userId}/${crypto.randomUUID()}.jpg` : `${tripId}/${crypto.randomUUID()}.jpg`;
   const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, jpeg, { contentType: "image/jpeg" });
   if (error) return { error: error.message };
   return { path, preview: URL.createObjectURL(jpeg) };
