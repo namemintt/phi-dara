@@ -1,8 +1,8 @@
 import type { SectionKey } from "./profile";
 
 export type NavGroup = {
-  key: "day" | "selfCare" | "moneyGoals" | "social";
-  tabs: { key: "today" | "tasks" | "projects" | "calendar" | "routines" | "habits" | "money" | "goals" | "socialPlan" | "socialFeed" | "socialStats"; href: string; phase: string }[];
+  key: "day" | "selfCare" | "moneyGoals" | "social" | "trips";
+  tabs: { key: "today" | "tasks" | "projects" | "calendar" | "routines" | "habits" | "money" | "goals" | "socialPlan" | "socialFeed" | "socialStats" | "trips"; href: string; phase: string }[];
 };
 
 export const navGroups: NavGroup[] = [
@@ -37,7 +37,17 @@ export const navGroups: NavGroup[] = [
       { key: "socialStats", href: "/social/stats", phase: "Phase 6" },
     ],
   },
+  {
+    key: "trips",
+    tabs: [{ key: "trips", href: "/trips", phase: "Phase 7" }],
+  },
 ];
+
+/** "/trips/<id>/itinerary" → the trip id, for the trip's own tabs. */
+export function tripIdFromPath(pathname: string): string | null {
+  const m = /^\/trips\/([0-9a-f-]{36})(?:\/|$)/.exec(pathname);
+  return m ? m[1] : null;
+}
 
 /** The on/off section a tab belongs to. */
 function sectionOf(tab: NavGroup["tabs"][number]["key"]): string {

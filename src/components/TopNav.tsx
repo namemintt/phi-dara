@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Logo } from "./Logo";
-import { LeafIcon, MoonIcon, SparkIcon, SunIcon, WalletIcon } from "./icons";
-import { groupForPath, visibleGroups } from "@/lib/nav";
+import { LeafIcon, MoonIcon, SparkIcon, SuitcaseIcon, SunIcon, WalletIcon } from "./icons";
+import { groupForPath, tripIdFromPath, visibleGroups } from "@/lib/nav";
 import { ProfileMenu } from "./ProfileMenu";
 import { useProfile, useSaveProfile } from "./ProfileProvider";
 import { TodayLabel } from "./TodayLabel";
@@ -24,6 +24,7 @@ export function TopNav() {
   const navGroups = visibleGroups(useProfile()?.sections ?? null);
   const active = groupForPath(pathname, navGroups);
   const save = useSaveProfile();
+  const tripId = tripIdFromPath(pathname);
 
   function toggleTheme() {
     const theme = document.documentElement.classList.contains("dark") ? "light" : "dark";
@@ -68,9 +69,9 @@ export function TopNav() {
         </div>
       </div>
 
-      {/* Sub-tabs of the active group */}
-      <div className="flex items-end gap-6 border-b border-line">
-        {active.tabs.map((tab) => {
+      {/* Sub-tabs of the active group; inside a trip, the trip's own tabs */}
+      <div className="flex items-end gap-6 overflow-x-auto border-b border-line">
+        {tripId ? <TripTabs id={tripId} pathname={pathname} /> : active.tabs.map((tab) => {
           const on = pathname.startsWith(tab.href);
           return (
             <Link
@@ -123,5 +124,52 @@ function GroupIcon({ group, size }: { group: string; size?: number }) {
   if (group === "day") return <SunIcon size={size} />;
   if (group === "moneyGoals") return <WalletIcon size={size} />;
   if (group === "social") return <SparkIcon size={size} />;
+  if (group === "trips") return <SuitcaseIcon size={size} />;
   return <LeafIcon size={size} />;
+}
+
+const TRIP_TABS = [
+  { key: "overview", path: "" },
+  { key: "itinerary", path: "/itinerary" },
+  { key: "outfits", path: null },
+  { key: "budget", path: null },
+  { key: "memories", path: null },
+] as const;
+
+/** Inside a trip: back to all trips, then the trip's pages. Later phases show as "Soon". */
+function TripTabs({ id, pathname }: { id: string; pathname: string }) {
+  const t = useTranslations("Trips");
+  const base = `/trips/${id}`;
+  return (
+    <>
+      <Link href="/trips" className="-mb-px shrink-0 border-b-2 border-transparent pb-3 text-sm font-medium text-sage">
+        ‹ {t("allTrips")}
+      </Link>
+      <span aria-hidden className="mb-3 h-4 w-px shrink-0 bg-line" />
+      {TRIP_TABS.map((tab) => {
+        if (tab.path === null) {
+          return (
+            <span key={tab.key} className="-mb-px flex shrink-0 items-center gap-1.5 border-b-2 border-transparent pb-3 text-[15px] text-muted/70">
+              {t(`tab.${tab.key}`)}
+              <span className="rounded-full bg-amber/20 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-ink-soft">{t("soon")}</span>
+            </span>
+          );
+        }
+        const href = base + tab.path;
+        const on = tab.path === "" ? pathname === base : pathname.startsWith(href);
+        return (
+          <Link
+            key={tab.key}
+            href={href}
+            aria-current={on ? "page" : undefined}
+            className={`-mb-px shrink-0 border-b-2 pb-3 text-[15px] ${
+              on ? "border-sage font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
+            }`}
+          >
+            {t(`tab.${tab.key}`)}
+          </Link>
+        );
+      })}
+    </>
+  );
 }
