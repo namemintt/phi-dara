@@ -26,6 +26,13 @@ import {
 } from "@/lib/trips";
 import { uploadTripPhoto, useSignedUrls } from "./media";
 
+/** Database messages people may actually hit, in plain words. */
+export function friendlyError(message: string): string {
+  if (/trip_(expense_shares|expenses|settlements)\w*_fkey/.test(message) && /trip_members/.test(message))
+    return "This person is still on the trip's expenses or payments. Move or delete those in Budget & split first.";
+  return message;
+}
+
 type Res = PromiseLike<{ error: { message: string } | null }>;
 type Row = { id: string; trip_id: string };
 
@@ -77,10 +84,12 @@ function useTripState(id: string) {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const report = useCallback((message: string) => setError(friendlyError(message)), []);
+
   const check = useCallback(async (res: Res) => {
     const { error } = await res;
     if (error) {
-      setError(error.message);
+      setError(friendlyError(error.message));
       setReloadKey((k) => k + 1);
       return false;
     }
@@ -93,7 +102,7 @@ function useTripState(id: string) {
     (async () => {
       const { data: auth } = await supabase.auth.getUser();
       const [t, m, b, s, d, l, td] = await Promise.all([
-        supabase.from("trips").select(TRIP_COLUMNS).eq("id", id).maybeSingle(),
+        supabase.from("trips").select(`${TRIP_COLUMNS}, budget_plan`).eq("id", id).maybeSingle(),
         supabase.from("trip_members").select(MEMBER_COLUMNS).eq("trip_id", id).order("created_at"),
         supabase.from("trip_bookings").select(BOOKING_COLUMNS).eq("trip_id", id).order("start_date", { nullsFirst: false }),
         supabase.from("trip_stops").select(STOP_COLUMNS).eq("trip_id", id).order("date"),
@@ -235,6 +244,7 @@ function useTripState(id: string) {
     setRole,
     removeMember,
     error,
+    report,
     clearError: () => setError(null),
   };
 }

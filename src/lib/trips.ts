@@ -14,6 +14,8 @@ export type Trip = {
   share_token: string;
   view_link_on: boolean;
   show_budget: boolean;
+  /** Planned spend per budget category (Budget & split). Only loaded inside a trip. */
+  budget_plan?: Record<string, number>;
 };
 
 export type TripMember = {
