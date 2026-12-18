@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useState } from "react";
 import { Check } from "@/components/Check";
 import { BedIcon, LinkIcon, PlaneIcon, TicketIcon, TrainIcon } from "@/components/icons";
@@ -195,7 +196,11 @@ function CostCard() {
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sage-tint">
         <div className="h-full rounded-full bg-sage" style={{ width: `${total ? (booked / total) * 100 : 0}%` }} />
       </div>
-      <p className="mt-1 text-xs text-muted">{t("splitComing")}</p>
+      {(api.role === "owner" || api.trip?.show_budget) && (
+        <Link href={`/trips/${api.id}/budget`} className="mt-1 text-xs font-medium text-sage">
+          {t("splitComing")} ›
+        </Link>
+      )}
     </section>
   );
 }

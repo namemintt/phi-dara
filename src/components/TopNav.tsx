@@ -132,7 +132,7 @@ const TRIP_TABS = [
   { key: "overview", path: "" },
   { key: "itinerary", path: "/itinerary" },
   { key: "outfits", path: null },
-  { key: "budget", path: null },
+  { key: "budget", path: "/budget" },
   { key: "memories", path: null },
 ] as const;
 
