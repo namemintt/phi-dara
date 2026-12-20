@@ -895,7 +895,7 @@
     "perPerson": "Price is per person",
     "link": "Link",
     "badPrice": "Type a number, like 1,500",
-    "badLink": "That doesn't look like a web link.",
+    "badLink": "That doesn't look like a web link, or it's too long.",
     "endBeforeStart": "The end is before the start.",
     "confirmDeleteItem": "Tap again to delete",
     "deleteItem": "Delete {name}",
