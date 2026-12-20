@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { balances, byCategory, cleanPlan, planTotal, settleUp, sharesAddUp, splitEqually } from "./tripBudget";
+import { balances, bookingShares, byCategory, cleanPlan, planTotal, settleUp, sharesAddUp, splitEqually } from "./tripBudget";
 
 describe("splitEqually", () => {
   it("adds up exactly, leftover satang to the first people", () => {
@@ -58,5 +58,25 @@ describe("plan + categories", () => {
     const c = byCategory([{ category: "food", amount: 0.1 }, { category: "food", amount: 0.2 }]);
     expect(c.food).toBe(0.3);
     expect(c.flights).toBe(0);
+  });
+});
+
+describe("bookingShares", () => {
+  const base = { paidBy: "a", people: ["a", "b", "c"], typed: {} };
+  it("splits a total evenly, to the satang", () => {
+    const r = bookingShares(2335, { ...base, how: "equal" });
+    expect(r.total).toBe(2335);
+    expect(r.shares.map((s) => s.amount)).toEqual([778.34, 778.33, 778.33]);
+    expect(r.ok).toBe(true);
+  });
+  it("counts a per-person price once per person", () => {
+    const r = bookingShares(8900, { ...base, how: "perPerson" });
+    expect(r.total).toBe(26700);
+    expect(r.shares.every((s) => s.amount === 8900)).toBe(true);
+  });
+  it("checks typed amounts add up", () => {
+    expect(bookingShares(100, { ...base, how: "amount", typed: { a: 50, b: 30, c: 20 } }).ok).toBe(true);
+    expect(bookingShares(100, { ...base, how: "amount", typed: { a: 50, b: 30 } }).ok).toBe(false);
+    expect(bookingShares(100, { ...base, people: [], how: "equal" }).ok).toBe(false);
   });
 });

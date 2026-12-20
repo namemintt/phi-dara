@@ -15,12 +15,14 @@ export type TripExpense = {
   paid_by: string;
   split_mode: SplitMode;
   slip_path: string | null;
+  /** Set when the expense comes from a booking's "Split with the trip". */
+  booking_id?: string | null;
 };
 export type ExpenseShare = { expense_id: string; trip_id: string; member_id: string; amount: number };
 export type Settlement = { id: string; trip_id: string; from_member: string; to_member: string; amount: number; created_at?: string };
 export type BudgetPlan = Partial<Record<ExpenseCategory, number>>;
 
-export const EXPENSE_COLUMNS = "id, trip_id, title, amount, category, date, paid_by, split_mode, slip_path";
+export const EXPENSE_COLUMNS = "id, trip_id, title, amount, category, date, paid_by, split_mode, slip_path, booking_id";
 export const SHARE_COLUMNS = "expense_id, trip_id, member_id, amount";
 export const SETTLEMENT_COLUMNS = "id, trip_id, from_member, to_member, amount, created_at";
 
@@ -121,3 +123,32 @@ export function cleanPlan(raw: unknown): BudgetPlan {
 /** A booking's kind, as a budget category. */
 export const bookingCategory = (kind: string): ExpenseCategory =>
   kind === "flight" ? "flights" : kind === "stay" ? "stays" : kind === "transport" ? "transport" : kind === "activity" ? "activities" : "other";
+
+export type BookingSplit = {
+  paidBy: string;
+  /** equal: one price shared; perPerson: everyone picked owes the price; amount: typed shares. */
+  how: "equal" | "perPerson" | "amount";
+  people: string[];
+  typed: Record<string, number>;
+};
+
+/**
+ * What a booking costs the trip and who owes what, for its linked expense.
+ * Per-person prices count once for each person picked.
+ */
+export function bookingShares(
+  price: number,
+  split: BookingSplit,
+): { total: number; shares: { member_id: string; amount: number }[]; ok: boolean } {
+  const people = split.people;
+  if (!people.length || price <= 0) return { total: 0, shares: [], ok: false };
+  if (split.how === "perPerson") {
+    const shares = people.map((member_id) => ({ member_id, amount: price }));
+    return { total: fromCents(toCents(price) * people.length), shares, ok: true };
+  }
+  if (split.how === "amount") {
+    const shares = people.map((member_id) => ({ member_id, amount: split.typed[member_id] ?? 0 }));
+    return { total: price, shares, ok: sharesAddUp(price, shares) && shares.every((s) => s.amount >= 0) };
+  }
+  return { total: price, shares: splitEqually(price, people), ok: true };
+}
