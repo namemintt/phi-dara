@@ -8,7 +8,7 @@ import { StopForm } from "@/components/trips/StopForm";
 import { useTrip } from "@/components/trips/TripProvider";
 import { Photo, card, field, ghostBtn, money, primaryBtn } from "@/components/trips/parts";
 import { formatDate, type DateKey } from "@/lib/dates";
-import { mapsRoute, stopsOn, tripDates, type TripBooking, type TripStop } from "@/lib/trips";
+import { daysBetween, mapsRoute, stopsOn, tripDates, type TripBooking, type TripStop } from "@/lib/trips";
 import { useToday } from "@/lib/useToday";
 
 export function ItineraryView() {
@@ -230,27 +230,50 @@ function Move({ text }: { text: string | null }) {
 function DayBookings({ day }: { day: DateKey }) {
   const t = useTranslations("Trips");
   const api = useTrip();
-  const items: { b: TripBooking; what: "flight" | "checkIn" | "checkOut" | "transport" }[] = [];
+  const items: { b: TripBooking; what: "flight" | "checkIn" | "checkOut" | "transport" | "arrive" }[] = [];
   for (const b of api.bookings.rows) {
     if (b.kind === "flight" && b.start_date === day) items.push({ b, what: "flight" });
     if (b.kind === "transport" && b.start_date === day) items.push({ b, what: "transport" });
+    // Overnight flight or train: also show when it lands on the later day.
+    if ((b.kind === "flight" || b.kind === "transport") && b.end_date && b.start_date && b.end_date !== b.start_date && b.end_date === day) {
+      items.push({ b, what: "arrive" });
+    }
     if (b.kind === "stay" && b.start_date === day) items.push({ b, what: "checkIn" });
     if (b.kind === "stay" && b.end_date === day) items.push({ b, what: "checkOut" });
   }
   if (!items.length) return null;
-  items.sort((x, y) => ((x.what === "checkIn" ? x.b.start_time : x.what === "checkOut" ? x.b.end_time : x.b.start_time) ?? "99").localeCompare(
-    (y.what === "checkIn" ? y.b.start_time : y.what === "checkOut" ? y.b.end_time : y.b.start_time) ?? "99",
-  ));
+  const timeOf = (x: (typeof items)[number]) => (x.what === "checkOut" || x.what === "arrive" ? x.b.end_time : x.b.start_time) ?? "99";
+  items.sort((x, y) => timeOf(x).localeCompare(timeOf(y)));
   return (
     <div className="mb-1 flex flex-wrap gap-2">
       {items.map(({ b, what }) => {
-        const Icon = what === "flight" ? PlaneIcon : what === "transport" ? TrainIcon : BedIcon;
-        const time = what === "checkOut" ? b.end_time : b.start_time;
+        const Icon = what === "flight" || what === "arrive" ? (b.kind === "transport" ? TrainIcon : PlaneIcon) : what === "transport" ? TrainIcon : BedIcon;
+        const time = what === "checkOut" || what === "arrive" ? b.end_time : b.start_time;
+        // Departure → arrival, with +1 when it lands the next day.
+        const travel = what === "flight" || what === "transport";
+        const later = b.start_date && b.end_date ? daysBetween(b.start_date, b.end_date) : 0;
         return (
           <span key={b.id + what} className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-[13px]">
             <Icon size={14} />
-            {time && <b className="font-semibold">{time}</b>}
-            {what === "checkIn" ? t("checkInAt", { name: b.title }) : what === "checkOut" ? t("checkOutOf", { name: b.title }) : b.title}
+            {time && (
+              <b className="font-semibold">
+                {time}
+                {travel && b.end_time && (
+                  <>
+                    {" → "}
+                    {b.end_time}
+                    {later > 0 && <sup className="ml-0.5 text-[10px] font-semibold text-muted">+{later}</sup>}
+                  </>
+                )}
+              </b>
+            )}
+            {what === "checkIn"
+              ? t("checkInAt", { name: b.title })
+              : what === "checkOut"
+                ? t("checkOutOf", { name: b.title })
+                : what === "arrive"
+                  ? t("arriveAt", { name: b.title })
+                  : b.title}
           </span>
         );
       })}
