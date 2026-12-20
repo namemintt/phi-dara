@@ -26,7 +26,7 @@ import {
   type BoardKind,
   type NoteColor,
 } from "@/lib/tripBoard";
-import { cleanUrl, tripDates } from "@/lib/trips";
+import { cleanUrl, memberName, tripDates } from "@/lib/trips";
 
 const PAPER: Record<NoteColor, string> = { amber: "#F1E3B5", sage: "#DCE6D8", rose: "#EED7DE", blue: "#D9E2EC", lilac: "#E2DCEC" };
 const INK: Record<NoteColor, string> = { amber: "#8A6A1F", sage: "#4F6F5A", rose: "#A4506B", blue: "#4A6787", lilac: "#6E5C96" };
@@ -444,7 +444,7 @@ function ItemView({ item, url, author }: { item: BoardItem; url?: string; author
           {author && (
             <span className="mt-1 flex items-center gap-1.5 text-xs text-[#555]">
               <Avatar member={author.m} index={author.i} size={18} />
-              {author.m.display_name ?? author.m.email.split("@")[0]}
+              {memberName(author.m)}
             </span>
           )}
         </div>

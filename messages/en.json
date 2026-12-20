@@ -1178,6 +1178,16 @@
       "chipTickets": "{name} paid · {count, plural, one {# ticket} other {# tickets}}",
       "chipByAmount": "{name} paid · split {count} ways",
       "youLower": "you"
-    }
+    },
+    "addHow": "How to add someone",
+    "addByEmail": "By email",
+    "addByName": "Name only",
+    "nameOnly": "Name",
+    "nameOnlyPlaceholder": "Their name, e.g. Pim",
+    "nameTaken": "Someone with that name is already on the trip.",
+    "nameOnlyHow": "For someone who isn't on the app. You can split costs with them now and add their email later.",
+    "nameOnlyNote": "Name only · not on the app",
+    "addEmail": "Add email so they can join",
+    "emailFor": "Email for {name}"
   }
 }

@@ -10,7 +10,7 @@ import { Photo, card, field, ghostBtn, primaryBtn } from "@/components/trips/par
 import { useLooks } from "@/components/trips/useLooks";
 import { formatDate, type DateKey } from "@/lib/dates";
 import { PACK_CATEGORIES, closet, guessCategory, looksByDay, looksByPlace, packingList, type PackCategory, type TripLook } from "@/lib/tripLooks";
-import { tripDates } from "@/lib/trips";
+import { memberName, tripDates } from "@/lib/trips";
 
 type View = "day" | "place" | "closet";
 
@@ -112,7 +112,7 @@ export function OutfitsView() {
               <option value={me ?? ""}>{t("you")}</option>
               {people.map((m) => (
                 <option key={m.id} value={m.user_id!}>
-                  {m.display_name ?? m.email.split("@")[0]}
+                  {memberName(m)}
                 </option>
               ))}
             </select>
