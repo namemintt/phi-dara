@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { formatDate, type DateKey } from "@/lib/dates";
 import { EXPENSE_CATEGORIES, sharesAddUp, splitEqually, type ExpenseCategory, type SplitMode, type TripExpense } from "@/lib/tripBudget";
-import { initial as initialOf, parseCost, type TripMember } from "@/lib/trips";
+import { initial as initialOf, memberName, parseCost, type TripMember } from "@/lib/trips";
 import { PhotoPicker, field, ghostBtn, money, primaryBtn } from "./parts";
 
 export const CATEGORY_DOT: Record<ExpenseCategory, string> = {
@@ -141,7 +141,7 @@ export function ExpenseForm({
           <select aria-label={t("paidBy")} value={e.paid_by} onChange={(x) => set({ paid_by: x.target.value })} className="h-9 min-w-0 flex-1 bg-transparent outline-none">
             {members.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.id === me?.id ? t("you") : (m.display_name ?? m.email)}
+                {m.id === me?.id ? t("you") : memberName(m)}
               </option>
             ))}
           </select>
@@ -162,7 +162,7 @@ export function ExpenseForm({
         <ul className="flex flex-col gap-1 rounded-xl border border-line bg-card p-2">
           {members.map((m) => {
             const on = d.people.includes(m.id);
-            const name = m.id === me?.id ? t("you") : (m.display_name ?? m.email);
+            const name = m.id === me?.id ? t("you") : memberName(m);
             return (
               <li key={m.id} className="flex items-center gap-2 px-1 py-0.5 text-sm">
                 {e.split_mode === "some" ? (

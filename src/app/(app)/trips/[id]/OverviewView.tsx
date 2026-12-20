@@ -13,7 +13,7 @@ import { bookingCategory, bookingShares, type BookingSplit, type TripExpense } f
 import { useToday } from "@/lib/useToday";
 import { card, field, ghostBtn, money } from "@/components/trips/parts";
 import { formatDate, toKey } from "@/lib/dates";
-import { bookingsTotal, cleanUrl, nightsWithoutStay, type BookingKind, type TripBooking } from "@/lib/trips";
+import { bookingsTotal, cleanUrl, memberName, nightsWithoutStay, type BookingKind, type TripBooking } from "@/lib/trips";
 
 export function OverviewView() {
   const api = useTrip();
@@ -139,7 +139,7 @@ function Bookings({
   const nameOf = (memberId: string) => {
     const m = api.members.find((x) => x.id === memberId);
     if (!m) return "";
-    return m.user_id && m.user_id === api.me ? ts("you") : (m.display_name ?? m.email.split("@")[0]);
+    return m.user_id && m.user_id === api.me ? ts("you") : memberName(m);
   };
   /** "Split 3 ways · ฿778 each" or "Jane paid · 4 tickets" for a booking split with the trip. */
   const splitNote = (b: TripBooking) => {

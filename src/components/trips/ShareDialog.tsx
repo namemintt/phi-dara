@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Toggle } from "@/components/Toggle";
 import { LinkIcon } from "@/components/icons";
-import { isEmail, type TripRole } from "@/lib/trips";
+import { isEmail, memberName, type TripMember, type TripRole } from "@/lib/trips";
 import { Avatar, field, ghostBtn, primaryBtn } from "./parts";
 import { useTrip } from "./TripProvider";
 
@@ -17,10 +17,13 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
   const trip = api.trip!;
   const owner = api.role === "owner";
   const [email, setEmail] = useState("");
+  const [byName, setByName] = useState(false);
+  const [name, setName] = useState("");
   const [role, setRole] = useState<Exclude<TripRole, "owner">>("editor");
   const [copied, setCopied] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const taken = api.members.some((m) => m.email.toLowerCase() === email.trim().toLowerCase());
+  const taken = emailTaken(api.members, email);
+  const nameTaken = api.members.some((m) => memberName(m).toLowerCase() === name.trim().toLowerCase());
   const link = typeof window === "undefined" ? "" : `${window.location.origin}/t/${trip.share_token}`;
   const mine = api.members.find((m) => m.user_id === api.me);
 
@@ -34,6 +37,50 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
       </div>
 
       {owner && (
+        <div role="radiogroup" aria-label={t("addHow")} className="-mb-2 flex w-fit rounded-full border border-line bg-paper p-0.5 text-[13px]">
+          {([false, true] as const).map((v) => (
+            <button
+              key={String(v)}
+              type="button"
+              role="radio"
+              aria-checked={byName === v}
+              onClick={() => setByName(v)}
+              className={`h-8 rounded-full px-3.5 ${byName === v ? "bg-ink text-paper" : "text-ink-soft"}`}
+            >
+              {v ? t("addByName") : t("addByEmail")}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {owner && byName && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!name.trim() || nameTaken) return;
+            if (await api.addByName(name)) setName("");
+          }}
+          className="flex flex-col gap-1.5"
+        >
+          <div className="flex flex-wrap gap-2">
+            <input
+              value={name}
+              maxLength={60}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t("nameOnlyPlaceholder")}
+              aria-label={t("nameOnly")}
+              className={`${field} min-w-0 flex-1`}
+            />
+            <button type="submit" disabled={!name.trim() || nameTaken} className={primaryBtn}>
+              {t("add")}
+            </button>
+          </div>
+          {nameTaken && <p className="text-xs text-clay">{t("nameTaken")}</p>}
+          <p className="text-xs text-muted">{t("nameOnlyHow")}</p>
+        </form>
+      )}
+
+      {owner && !byName && (
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -69,22 +116,27 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
               <Avatar member={m} index={i} size={32} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate font-medium">
-                  {m.display_name ?? m.email.split("@")[0]}
+                  {memberName(m)}
                   {m.user_id === api.me && <span className="text-muted"> · {t("you")}</span>}
                 </span>
-                <span className="truncate text-xs text-muted">{m.user_id ? m.email : t("invitedNotJoined", { email: m.email })}</span>
+                {m.email ? (
+                  <span className="truncate text-xs text-muted">{m.user_id ? m.email : t("invitedNotJoined", { email: m.email })}</span>
+                ) : (
+                  <span className="truncate text-xs text-muted">{t("nameOnlyNote")}</span>
+                )}
+                {owner && !m.email && <AddEmail member={m} />}
               </span>
               {m.role === "owner" ? (
                 <span className="text-sm text-muted">{t("role.owner")}</span>
               ) : owner ? (
                 <span className="flex items-center gap-1">
-                  <RolePicker value={m.role} onChange={(r) => api.setRole(m.id, r)} />
-                  <button type="button" aria-label={t("removePerson", { name: m.email })} onClick={() => api.removeMember(m.id)} className="h-8 w-8 rounded-full text-muted hover:bg-clay/10 hover:text-clay">
+                  {m.email && <RolePicker value={m.role} onChange={(r) => api.setRole(m.id, r)} />}
+                  <button type="button" aria-label={t("removePerson", { name: memberName(m) })} onClick={() => api.removeMember(m.id)} className="h-8 w-8 rounded-full text-muted hover:bg-clay/10 hover:text-clay">
                     ×
                   </button>
                 </span>
               ) : (
-                <span className="text-sm text-muted">{t(`role.${m.role}`)}</span>
+                <span className="text-sm text-muted">{m.email ? t(`role.${m.role}`) : ""}</span>
               )}
             </li>
           ))}
@@ -158,5 +210,52 @@ function RolePicker({ value, onChange }: { value: Exclude<TripRole, "owner">; on
       <option value="editor">{t("role.editor")}</option>
       <option value="viewer">{t("role.viewer")}</option>
     </select>
+  );
+}
+
+function emailTaken(members: TripMember[], email: string) {
+  const e = email.trim().toLowerCase();
+  return Boolean(e) && members.some((m) => m.email?.toLowerCase() === e);
+}
+
+/** For a name-only person: add their email so they can join when they sign in. */
+function AddEmail({ member }: { member: TripMember }) {
+  const t = useTranslations("Trips");
+  const api = useTrip();
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const taken = emailTaken(api.members, email);
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="w-fit text-xs font-medium text-sage hover:underline">
+        + {t("addEmail")}
+      </button>
+    );
+  }
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!isEmail(email) || taken) return;
+        if (await api.setMemberEmail(member.id, email)) setOpen(false);
+      }}
+      className="mt-1 flex flex-col gap-1"
+    >
+      <span className="flex gap-1.5">
+        <input
+          type="email"
+          autoFocus
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder={t("inviteEmail")}
+          aria-label={t("emailFor", { name: memberName(member) })}
+          className={`${field} h-9 min-w-0 flex-1 py-1 text-sm`}
+        />
+        <button type="submit" disabled={!isEmail(email) || taken} className={`${ghostBtn} h-9 px-3 text-sm`}>
+          {t("save")}
+        </button>
+      </span>
+      {taken && <span className="text-xs text-clay">{t("alreadyOn")}</span>}
+    </form>
   );
 }

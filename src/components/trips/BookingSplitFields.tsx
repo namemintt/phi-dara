@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { bookingShares, type BookingSplit, type ExpenseShare, type TripExpense } from "@/lib/tripBudget";
-import { memberTint, initial, parseCost, type TripMember } from "@/lib/trips";
+import { memberName, memberTint, initial, parseCost, type TripMember } from "@/lib/trips";
 import { field, money } from "./parts";
 
 /** The form's split state: on/off plus the split itself, and typed amounts as text. */
@@ -67,7 +67,7 @@ export function BookingSplitFields({
 }) {
   const t = useTranslations("Trips.split");
   const label = "text-xs font-semibold uppercase tracking-wide text-muted";
-  const name = (m: TripMember) => (m.id === myMemberId ? t("you") : (m.display_name ?? m.email.split("@")[0]));
+  const name = (m: TripMember) => (m.id === myMemberId ? t("you") : memberName(m));
   // "Mint owes you ฿778": lower-case "you" inside a sentence.
   const payerName = (m: TripMember) => (m.id === myMemberId ? t("youLower") : name(m));
   const read = readSplit(draft);

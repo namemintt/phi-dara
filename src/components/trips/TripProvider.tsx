@@ -204,6 +204,28 @@ function useTripState(id: string) {
     },
     [supabase, id, check],
   );
+  /** Someone who isn't on the app: just a name, to split costs with. */
+  const addByName = useCallback(
+    async (name: string) => {
+      if (!supabase) return false;
+      const row = { id: crypto.randomUUID(), trip_id: id, email: null, role: "viewer" as const, user_id: null, display_name: name.trim().slice(0, 60), color: null };
+      const ok = await check(supabase.from("trip_members").insert(row));
+      if (ok) setMembers((list) => [...list, row]);
+      return ok;
+    },
+    [supabase, id, check],
+  );
+  /** Gives a name-only person an email: they join the trip when they sign in with it. */
+  const setMemberEmail = useCallback(
+    async (memberId: string, email: string) => {
+      if (!supabase) return false;
+      const clean = email.trim().toLowerCase();
+      const ok = await check(supabase.from("trip_members").update({ email: clean }).eq("id", memberId));
+      if (ok) setMembers((list) => list.map((m) => (m.id === memberId ? { ...m, email: clean } : m)));
+      return ok;
+    },
+    [supabase, check],
+  );
   const setRole = useCallback(
     (memberId: string, role: Exclude<TripRole, "owner">) => {
       setMembers((list) => list.map((m) => (m.id === memberId ? { ...m, role } : m)));
@@ -228,6 +250,8 @@ function useTripState(id: string) {
     me,
     role,
     canEdit,
+    addByName,
+    setMemberEmail,
     members,
     bookings: useRows("trip_bookings", bookings, setBookings, check, supabase),
     stops: useRows("trip_stops", stops, setStops, check, supabase),

@@ -22,7 +22,8 @@ export type TripMember = {
   id: string;
   trip_id: string;
   user_id: string | null;
-  email: string;
+  /** Null for someone added by name only (not on the app). */
+  email: string | null;
   display_name: string | null;
   role: TripRole;
   color: string | null;
@@ -189,7 +190,12 @@ export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim()
 
 /** First letter for an avatar. */
 export function initial(m: Pick<TripMember, "display_name" | "email">): string {
-  return (m.display_name?.trim() || m.email).charAt(0).toUpperCase();
+  return (m.display_name?.trim() || m.email || "?").charAt(0).toUpperCase();
+}
+
+/** A member's name: the one they gave, else the start of their email. */
+export function memberName(m: Pick<TripMember, "display_name" | "email">): string {
+  return m.display_name?.trim() || m.email?.split("@")[0] || "?";
 }
 
 export const MEMBER_TINTS = ["#DCE6D8", "#F1E6C8", "#E8D5DC", "#DCD8EA", "#D9E2EC", "#D6E6E2"];

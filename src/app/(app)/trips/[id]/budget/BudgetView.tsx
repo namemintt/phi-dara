@@ -21,7 +21,7 @@ import {
   type ExpenseCategory,
   type TripExpense,
 } from "@/lib/tripBudget";
-import { perPersonPrice, tripDates, type TripMember } from "@/lib/trips";
+import { memberName, perPersonPrice, tripDates, type TripMember } from "@/lib/trips";
 import { useToday } from "@/lib/useToday";
 
 export function BudgetView() {
@@ -100,7 +100,7 @@ function useNames() {
   return (memberId: string) => {
     const m = api.members.find((x) => x.id === memberId);
     if (!m) return "?";
-    return m.user_id && m.user_id === api.me ? t("you") : (m.display_name ?? m.email.split("@")[0]);
+    return m.user_id && m.user_id === api.me ? t("you") : memberName(m);
   };
 }
 

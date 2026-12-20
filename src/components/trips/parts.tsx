@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { formatDate, type DateKey } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
-import { initial, memberTint, tripLength, type TripMember } from "@/lib/trips";
+import { initial, memberName, memberTint, tripLength, type TripMember } from "@/lib/trips";
 
 export const card = "rounded-[var(--radius-card)] border border-line bg-card";
 export const field = "rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-sage";
@@ -20,7 +20,7 @@ export function Avatars({ members, size = 28 }: { members: TripMember[]; size?: 
       {members.map((m, i) => (
         <span
           key={m.id}
-          title={m.display_name ?? m.email}
+          title={memberName(m)}
           className="inline-flex items-center justify-center rounded-full border-2 border-card font-semibold text-[#1F2A24]"
           style={{ width: size, height: size, marginLeft: i ? -8 : 0, background: memberTint(i), fontSize: size * 0.42 }}
         >

@@ -11,7 +11,7 @@ import { TripForm } from "@/components/trips/TripForm";
 import { Avatars, LengthLabel, Photo, card, dateRange, primaryBtn } from "@/components/trips/parts";
 import { useTrips, type TripSummary } from "@/components/trips/useTrips";
 import type { DateKey } from "@/lib/dates";
-import { daysBetween, sortTrips, tripPhase, type TripPhase } from "@/lib/trips";
+import { daysBetween, memberName, sortTrips, tripPhase, type TripPhase } from "@/lib/trips";
 import { useToday } from "@/lib/useToday";
 
 type Filter = "upcoming" | "past" | "wishlist";
@@ -157,7 +157,7 @@ function Featured({ trip, today, cover }: { trip: TripSummary; today: DateKey; c
         </div>
         <div className="flex items-center gap-2">
           <Avatars members={trip.members} />
-          <span className="truncate text-sm text-muted">{trip.members.map((m) => m.display_name ?? m.email.split("@")[0]).join(", ")}</span>
+          <span className="truncate text-sm text-muted">{trip.members.map((m) => memberName(m)).join(", ")}</span>
         </div>
         <div className="mt-auto grid grid-cols-2 gap-2.5 pt-2 sm:max-w-md">
           <Stat label={t("bookings")} value={trip.bookings.length ? t("bookedOf", { done: booked, total: trip.bookings.length }) : "—"} />
