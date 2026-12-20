@@ -166,6 +166,9 @@ export function mapsRoute(stops: Pick<TripStop, "title">[], area: string | null)
   );
 }
 
+/** Longest link we keep. Booking sites add long tracking codes, so this is generous. */
+export const MAX_URL = 2000;
+
 /** "https://drive.google.com/..." with or without the scheme typed. */
 export function cleanUrl(text: string): string | null {
   const t = text.trim();
@@ -173,7 +176,9 @@ export function cleanUrl(text: string): string | null {
   const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `https://${t}`;
   try {
     const u = new URL(withScheme);
-    return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : null;
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    const out = u.toString();
+    return out.length <= MAX_URL ? out : null;
   } catch {
     return null;
   }

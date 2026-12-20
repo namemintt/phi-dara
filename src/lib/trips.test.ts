@@ -134,6 +134,8 @@ describe("links", () => {
   it("adds the scheme and refuses other kinds", () => {
     expect(cleanUrl("drive.google.com/x")).toBe("https://drive.google.com/x");
     expect(cleanUrl("javascript:alert(1)")).toBeNull();
+    expect(cleanUrl("https://www.agoda.com/x?" + "a".repeat(900))).not.toBeNull();
+    expect(cleanUrl("https://x.com/" + "a".repeat(2100))).toBeNull();
     expect(cleanUrl("  ")).toBeNull();
   });
 });
