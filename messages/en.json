@@ -1188,6 +1188,7 @@
     "nameOnlyHow": "For someone who isn't on the app. You can split costs with them now and add their email later.",
     "nameOnlyNote": "Name only · not on the app",
     "addEmail": "Add email so they can join",
-    "emailFor": "Email for {name}"
+    "emailFor": "Email for {name}",
+    "arriveAt": "Arrive · {name}"
   }
 }
