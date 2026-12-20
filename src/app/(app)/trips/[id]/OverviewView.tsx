@@ -8,8 +8,11 @@ import { BedIcon, LinkIcon, PlaneIcon, TicketIcon, TrainIcon } from "@/component
 import { Modal } from "@/components/top/Modal";
 import { BookingForm, emptyBooking } from "@/components/trips/BookingForm";
 import { useTrip, type TripApi } from "@/components/trips/TripProvider";
+import { useBudget, type BudgetApi } from "@/components/trips/useBudget";
+import { bookingCategory, bookingShares, type BookingSplit, type TripExpense } from "@/lib/tripBudget";
+import { useToday } from "@/lib/useToday";
 import { card, field, ghostBtn, money } from "@/components/trips/parts";
-import { formatDate } from "@/lib/dates";
+import { formatDate, toKey } from "@/lib/dates";
 import { bookingsTotal, cleanUrl, nightsWithoutStay, type BookingKind, type TripBooking } from "@/lib/trips";
 
 export function OverviewView() {
@@ -19,15 +22,49 @@ export function OverviewView() {
   const add = (kind: BookingKind) => setEditing(emptyBooking(api.id, kind, api.trip!.start_date));
   const list = api.bookings.rows;
   const isNew = editing && !list.some((b) => b.id === editing.id);
+  const today = useToday();
+  // Splitting needs Budget & split: the owner, or everyone while it's shown to them.
+  const canSplit = api.role === "owner" || Boolean(api.trip?.show_budget);
+  const budget = useBudget();
+  const linkedTo = (bookingId: string) => {
+    const expense = budget.expenses.find((e) => e.booking_id === bookingId);
+    return expense ? { expense, shares: budget.shares.filter((s) => s.expense_id === expense.id) } : null;
+  };
+
+  const saveBooking = async (b: TripBooking, split: BookingSplit | null | undefined) => {
+    setEditing(null);
+    const ok = await api.bookings.save(b);
+    if (!ok || split === undefined) return;
+    const linked = linkedTo(b.id)?.expense ?? null;
+    if (split === null || !b.price) {
+      if (linked) await budget.removeExpense(linked);
+      return;
+    }
+    const r = bookingShares(b.price, split);
+    if (!r.ok) return;
+    const expense: TripExpense = {
+      id: linked?.id ?? crypto.randomUUID(),
+      trip_id: api.id,
+      title: b.title,
+      amount: r.total,
+      category: bookingCategory(b.kind),
+      date: b.start_date ?? api.trip?.start_date ?? today ?? toKey(new Date()),
+      paid_by: split.paidBy,
+      split_mode: split.how === "amount" ? "amount" : split.people.length === api.members.length ? "equal" : "some",
+      slip_path: linked?.slip_path ?? null,
+      booking_id: b.id,
+    };
+    await budget.saveExpense(expense, r.shares, budget.inMoney.has(expense.id));
+  };
 
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 xl:grid-cols-[1.2fr_1fr_0.85fr] [&>*]:min-w-0">
       <div className="flex flex-col gap-4">
-        <Bookings title={t("flights")} kinds={["flight"]} addKind="flight" onAdd={add} onOpen={setEditing} />
-        <Bookings title={t("stays")} kinds={["stay"]} addKind="stay" onAdd={add} onOpen={setEditing} footer={<StayCoverage />} />
+        <Bookings title={t("flights")} kinds={["flight"]} addKind="flight" onAdd={add} onOpen={setEditing} budget={budget} />
+        <Bookings title={t("stays")} kinds={["stay"]} addKind="stay" onAdd={add} onOpen={setEditing} budget={budget} footer={<StayCoverage />} />
       </div>
       <div className="flex flex-col gap-4">
-        <Bookings title={t("otherBookings")} kinds={["transport", "activity", "other"]} addKind="activity" onAdd={add} onOpen={setEditing} />
+        <Bookings title={t("otherBookings")} kinds={["transport", "activity", "other"]} addKind="activity" onAdd={add} onOpen={setEditing} budget={budget} />
       </div>
       <div className="flex flex-col gap-4 lg:col-span-2 xl:col-span-1">
         <CostCard />
@@ -42,10 +79,8 @@ export function OverviewView() {
             <BookingForm
               key={editing.id}
               initial={editing}
-              onSave={(b) => {
-                api.bookings.save(b);
-                setEditing(null);
-              }}
+              onSave={saveBooking}
+              split={canSplit && api.members.length > 0 ? { members: api.members, myMemberId: budget.myMember?.id ?? null, linked: linkedTo(editing.id) } : undefined}
               onDelete={
                 isNew
                   ? undefined
@@ -88,6 +123,7 @@ function Bookings({
   onAdd,
   onOpen,
   footer,
+  budget,
 }: {
   title: string;
   kinds: BookingKind[];
@@ -95,9 +131,26 @@ function Bookings({
   onAdd: (k: BookingKind) => void;
   onOpen: (b: TripBooking) => void;
   footer?: React.ReactNode;
+  budget: BudgetApi;
 }) {
   const t = useTranslations("Trips");
+  const ts = useTranslations("Trips.split");
   const api = useTrip();
+  const nameOf = (memberId: string) => {
+    const m = api.members.find((x) => x.id === memberId);
+    if (!m) return "";
+    return m.user_id && m.user_id === api.me ? ts("you") : (m.display_name ?? m.email.split("@")[0]);
+  };
+  /** "Split 3 ways · ฿778 each" or "Jane paid · 4 tickets" for a booking split with the trip. */
+  const splitNote = (b: TripBooking) => {
+    const e = budget.expenses.find((x) => x.booking_id === b.id);
+    if (!e) return null;
+    const s = budget.shares.filter((x) => x.expense_id === e.id && x.amount > 0);
+    if (!s.length) return null;
+    if (b.per_person && e.split_mode !== "amount") return ts("chipTickets", { name: nameOf(e.paid_by), count: s.length });
+    if (e.split_mode === "amount") return ts("chipByAmount", { name: nameOf(e.paid_by), count: s.length });
+    return ts("chipEqual", { count: s.length, amount: money(Math.round(e.amount / s.length)) });
+  };
   const list = api.bookings.rows
     .filter((b) => kinds.includes(b.kind))
     .sort((a, b) => (a.start_date ?? "9").localeCompare(b.start_date ?? "9") || (a.start_time ?? "").localeCompare(b.start_time ?? "") || a.sort_order - b.sort_order);
@@ -130,6 +183,7 @@ function Bookings({
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-medium leading-snug">{b.title}</span>
                   <span className="text-xs text-muted">{[when(b), b.details, b.ref && `${t("ref")} ${b.ref}`].filter(Boolean).join(" · ")}</span>
+                  {splitNote(b) && <span className="mt-1 w-fit rounded-full bg-sage-tint px-2 py-px text-[11px] font-semibold text-sage">{splitNote(b)}</span>}
                 </span>
                 {b.price !== null && (
                   <span className="whitespace-nowrap text-sm font-semibold">

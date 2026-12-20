@@ -45,11 +45,11 @@ function useRows<T extends Row>(
   supabase: ReturnType<typeof createClient> | null,
 ) {
   const save = useCallback(
-    (row: T) => {
+    (row: T): Promise<boolean> => {
       setRows((list) => (list.some((x) => x.id === row.id) ? list.map((x) => (x.id === row.id ? row : x)) : [...list, row]));
-      if (!supabase) return;
+      if (!supabase) return Promise.resolve(false);
       // upsert covers both a new row and an edit.
-      check(supabase.from(table).upsert(row));
+      return check(supabase.from(table).upsert(row));
     },
     [table, setRows, supabase, check],
   );

@@ -2,7 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { cleanUrl, parseCost, type BookingKind, type TripBooking } from "@/lib/trips";
+import { bookingShares, type BookingSplit, type ExpenseShare, type TripExpense } from "@/lib/tripBudget";
+import { cleanUrl, parseCost, type BookingKind, type TripBooking, type TripMember } from "@/lib/trips";
+import { BookingSplitFields, readSplit, splitDraftFor, type SplitDraft } from "./BookingSplitFields";
 import { field, primaryBtn } from "./parts";
 
 const KINDS: BookingKind[] = ["flight", "stay", "transport", "activity", "other"];
@@ -32,37 +34,54 @@ export function BookingForm({
   initial,
   onSave,
   onDelete,
+  split,
 }: {
   initial: TripBooking;
-  onSave: (b: TripBooking) => void;
+  /** `split`: null = not split with the trip; undefined = this person can't see the budget. */
+  onSave: (b: TripBooking, split: BookingSplit | null | undefined) => void;
   onDelete?: () => void;
+  split?: { members: TripMember[]; myMemberId: string | null; linked: { expense: TripExpense; shares: ExpenseShare[] } | null };
 }) {
   const t = useTranslations("Trips");
   const [b, setB] = useState(initial);
   const [price, setPrice] = useState(initial.price === null ? "" : String(initial.price));
   const [link, setLink] = useState(initial.link ?? "");
   const [confirm, setConfirm] = useState(false);
-  const set = (p: Partial<TripBooking>) => setB((x) => ({ ...x, ...p }));
+  const [sd, setSd] = useState<SplitDraft | null>(() =>
+    split ? splitDraftFor(split.members, split.myMemberId, initial.per_person, split.linked) : null,
+  );
+  const setSplit = (p: Partial<SplitDraft>) => setSd((x) => (x ? { ...x, ...p } : x));
+  const set = (p: Partial<TripBooking>) => {
+    // The per-person tick decides how an even split works.
+    if (p.per_person !== undefined && sd && sd.how !== "amount") setSplit({ how: p.per_person ? "perPerson" : "equal" });
+    setB((x) => ({ ...x, ...p }));
+  };
   const stay = b.kind === "stay";
   const amount = price.trim() ? parseCost(price) : null;
   const badPrice = Boolean(price.trim()) && (amount === null || amount < 0);
   const badLink = Boolean(link.trim()) && !cleanUrl(link);
   const badDates = Boolean(b.start_date && b.end_date && b.end_date < b.start_date);
+  const splitRead = sd?.on ? readSplit(sd) : null;
+  const badSplit = Boolean(sd?.on) && (!splitRead || !amount || !bookingShares(amount, splitRead).ok);
+  const blocked = !b.title.trim() || badPrice || badLink || badDates || badSplit;
   const label = "text-xs font-semibold uppercase tracking-wide text-muted";
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!b.title.trim() || badPrice || badLink || badDates) return;
-        onSave({
+        if (blocked) return;
+        onSave(
+          {
           ...b,
           title: b.title.trim().slice(0, 120),
           details: b.details?.trim().slice(0, 300) || null,
           ref: b.ref?.trim().slice(0, 60) || null,
           price: amount,
           link: link.trim() ? cleanUrl(link) : null,
-        });
+          },
+          sd ? (sd.on ? splitRead : null) : undefined,
+        );
       }}
       className="flex flex-col gap-3.5"
     >
@@ -138,6 +157,9 @@ export function BookingForm({
         <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className={field} />
       </label>
       {badLink && <p className="-mt-2 text-xs text-clay">{t("badLink")}</p>}
+      {sd && split && (
+        <BookingSplitFields draft={sd} set={setSplit} members={split.members} myMemberId={split.myMemberId} price={amount} perPerson={b.per_person} />
+      )}
       <div className="flex items-center gap-2 pt-1">
         {onDelete && (
           <button
@@ -148,7 +170,7 @@ export function BookingForm({
             {confirm ? t("confirmDeleteItem") : t("delete")}
           </button>
         )}
-        <button type="submit" disabled={!b.title.trim() || badPrice || badLink || badDates} className={`${primaryBtn} ml-auto`}>
+        <button type="submit" disabled={blocked} className={`${primaryBtn} ml-auto`}>
           {t("save")}
         </button>
       </div>

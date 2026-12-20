@@ -1044,7 +1044,9 @@
       "undoPaid": "Undo, not paid yet",
       "shareSummary": "Share summary with the group",
       "copiedSummary": "Copied. Paste it in your group chat",
-      "you": "You"
+      "you": "You",
+      "fromBooking": "from booking",
+      "fromBookingHint": "This comes from a booking. Change the price or people in the booking on Overview, or it will be overwritten next time the booking is saved."
     },
     "looks": {
       "view": {
@@ -1151,6 +1153,31 @@
       "boardItems": "Board items",
       "photos": "Photos",
       "spentPerPerson": "Spent per person"
+    },
+    "split": {
+      "title": "Split with the trip",
+      "hint": "Adds it to Budget & split, so everyone sees who owes what.",
+      "needPrice": "Add a price first.",
+      "paidBy": "Paid by",
+      "how": "How",
+      "equally": "Equally",
+      "perPerson": "Per person",
+      "byAmount": "By amount",
+      "whosIn": "Who's in · {count} of {all}",
+      "ticketsFor": "Tickets for · {count, plural, one {# person} other {# people}} · total {total}",
+      "you": "You",
+      "paid": "paid",
+      "shareOf": "{name}'s share",
+      "pickSomeone": "Pick at least one person.",
+      "notAddUp": "The amounts need to add up to {total}.",
+      "oneOwes": "{name} owes {payer} {amount}",
+      "eachOwes": "{names} each owe {payer} {amount}",
+      "othersOwe": "The others owe {payer} their share",
+      "goesToBudget": "Shows in Budget & split and updates when you change this booking.",
+      "chipEqual": "Split {count} ways · {amount} each",
+      "chipTickets": "{name} paid · {count, plural, one {# ticket} other {# tickets}}",
+      "chipByAmount": "{name} paid · split {count} ways",
+      "youLower": "you"
     }
   }
 }

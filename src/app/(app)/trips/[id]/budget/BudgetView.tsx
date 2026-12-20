@@ -349,7 +349,10 @@ function Expenses({ budget }: { budget: BudgetApi }) {
               >
                 <span className="text-xs text-muted">{formatDate(e.date, { month: "short", day: "numeric" })}</span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-medium">{e.title}</span>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate font-medium">{e.title}</span>
+                    {e.booking_id && <span className="shrink-0 rounded-full bg-amber/20 px-1.5 text-[10px] font-semibold text-ink-soft">{t("fromBooking")}</span>}
+                  </span>
                   <span className="flex items-center gap-1.5 truncate text-xs text-muted">
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: CATEGORY_DOT[e.category] }} />
                     {t(`cat.${e.category}`)} · {describe(e)}
@@ -373,6 +376,7 @@ function Expenses({ budget }: { budget: BudgetApi }) {
         {editing && (
           <>
             <h2 className="mb-4 text-lg font-semibold">{api.canEdit ? t("editExpense") : editing.title}</h2>
+            {editing.booking_id && <p className="-mt-2 mb-3 rounded-xl bg-amber/15 px-3 py-2 text-xs text-ink-soft">{t("fromBookingHint")}</p>}
             {api.canEdit ? (
               <ExpenseForm
                 key={editing.id}
