@@ -16,6 +16,7 @@ import { pushTask } from "@/lib/google/client";
 import { formatBaht } from "@/lib/money";
 import { useProfile } from "../ProfileProvider";
 import { EntryForm } from "../money/EntryForm";
+import { useCards } from "../money/useCards";
 import { useMoney } from "../money/useMoney";
 import { QuickPost } from "../social/QuickPost";
 
@@ -115,10 +116,12 @@ function QuickMoney({ onClose, onDone }: { onClose: () => void; onDone: (msg: st
   const t = useTranslations("Money");
   const today = toKey(new Date());
   const money = useMoney(today, today, { seed: true });
+  const { cards } = useCards(today, today);
   return (
     <EntryForm
       key={money.loaded ? "ready" : "loading"}
       categories={money.categories}
+      cards={cards}
       defaultDate={today}
       autoFocus
       onCancel={onClose}

@@ -23,6 +23,31 @@ export type MoneyEntry = {
   bill_id: string | null;
   /** money put towards a savings goal */
   goal_id?: string | null;
+  /** the credit card it was paid with; empty = own money */
+  card_id?: string | null;
+};
+
+export type MoneyCard = {
+  id: string;
+  name: string;
+  color: string | null;
+  credit_limit: number | null;
+  /** already owed when the card was added */
+  opening_owed: number;
+  sort_order: number;
+  archived_at: string | null;
+};
+
+/** from_card: card → own money. to_card: paying the card. */
+export type TransferDirection = "from_card" | "to_card";
+
+export type MoneyTransfer = {
+  id: string;
+  card_id: string;
+  date: DateKey;
+  direction: TransferDirection;
+  amount: number;
+  note: string | null;
 };
 
 export type MoneyBill = {
@@ -37,7 +62,9 @@ export type MoneyBill = {
 export type MoneySettings = { monthStartDay?: number; monthlyBudget?: number | null };
 
 export const CATEGORY_COLUMNS = "id, kind, name, color, monthly_budget, sort_order, archived_at";
-export const ENTRY_COLUMNS = "id, date, kind, amount, category_id, note, bill_id, goal_id";
+export const ENTRY_COLUMNS = "id, date, kind, amount, category_id, note, bill_id, goal_id, card_id";
+export const CARD_COLUMNS = "id, name, color, credit_limit, opening_owed, sort_order, archived_at";
+export const TRANSFER_COLUMNS = "id, card_id, date, direction, amount, note";
 export const BILL_COLUMNS = "id, name, amount, category_id, due_day, active";
 
 export const MONEY_COLORS = ROUTINE_COLORS;
@@ -70,6 +97,13 @@ export function normalizeBill(b: MoneyBill): MoneyBill {
 }
 export function normalizeCategory(c: MoneyCategory): MoneyCategory {
   return { ...c, monthly_budget: c.monthly_budget === null ? null : toNumber(c.monthly_budget) };
+}
+
+export function normalizeCard(c: MoneyCard): MoneyCard {
+  return { ...c, credit_limit: c.credit_limit === null ? null : toNumber(c.credit_limit), opening_owed: toNumber(c.opening_owed) };
+}
+export function normalizeTransfer(t: MoneyTransfer): MoneyTransfer {
+  return { ...t, amount: toNumber(t.amount) };
 }
 
 const baht = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -127,14 +161,28 @@ export function periodLabel(p: Period, startDay = 1) {
 
 export const inPeriod = (date: DateKey, p: Period) => date >= p.start && date <= p.end;
 
-export function totals(entries: MoneyEntry[]) {
+/**
+ * `spent` is everything, `onCard` the part paid by credit card. `left` is own money:
+ * card spending only leaves it when the card is paid, and money moved from a card adds to it.
+ */
+export function totals(entries: MoneyEntry[], transfers: MoneyTransfer[] = []) {
   let income = 0;
   let spent = 0;
+  let onCard = 0;
+  let fromCard = 0;
+  let toCard = 0;
   for (const e of entries) {
     if (e.kind === "income") income += e.amount;
-    else spent += e.amount;
+    else {
+      spent += e.amount;
+      if (e.card_id) onCard += e.amount;
+    }
   }
-  return { income, spent, left: income - spent };
+  for (const t of transfers) {
+    if (t.direction === "from_card") fromCard += t.amount;
+    else toCard += t.amount;
+  }
+  return { income, spent, onCard, fromCard, toCard, left: income - (spent - onCard) + fromCard - toCard };
 }
 
 /** Spending per category id ("" for none, "goal" for money saved to goals). */

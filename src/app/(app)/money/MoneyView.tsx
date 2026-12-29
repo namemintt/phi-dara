@@ -6,8 +6,11 @@ import { useProfile } from "@/components/ProfileProvider";
 import { ErrorNote } from "@/components/tasks/DateNav";
 import { BillForm } from "@/components/money/BillForm";
 import { BudgetsForm } from "@/components/money/BudgetsForm";
+import { CardForm } from "@/components/money/CardForm";
 import { EntryForm } from "@/components/money/EntryForm";
 import { Ring } from "@/components/money/Ring";
+import { TransferForm } from "@/components/money/TransferForm";
+import { useCards, type CardsApi } from "@/components/money/useCards";
 import { useMoney, type MoneyApi } from "@/components/money/useMoney";
 import { Modal } from "@/components/top/Modal";
 import { addDays, formatDate, startOfWeek, type DateKey } from "@/lib/dates";
@@ -26,10 +29,15 @@ import {
   spentByCategory,
   totals,
   type MoneyBill,
+  type MoneyCard,
   type MoneyEntry,
+  type MoneyTransfer,
   type Period,
+  type TransferDirection,
 } from "@/lib/money";
 import { useToday } from "@/lib/useToday";
+
+type OpenTransfer = { cardId: string; direction: TransferDirection; transfer?: MoneyTransfer };
 
 const card = "rounded-[24px] border border-line bg-card p-5";
 const smallBtn = "h-8 rounded-full border border-line bg-card px-3 text-sm font-medium hover:bg-sage-tint";
@@ -55,12 +63,16 @@ function MoneyScreen({ today }: { today: DateKey }) {
   const to = [month.end, view.end].sort()[1];
 
   const money = useMoney(from, to, { seed: true });
+  const cards = useCards(from, to);
   const [editing, setEditing] = useState<MoneyEntry | null>(null);
   const [bill, setBill] = useState<MoneyBill | "new" | null>(null);
+  const [cardForm, setCardForm] = useState<MoneyCard | "new" | null>(null);
+  const [transfer, setTransfer] = useState<OpenTransfer | null>(null);
   const [budgets, setBudgets] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
 
   const inView = money.entries.filter((e) => inPeriod(e.date, view));
+  const transfersInView = cards.transfers.filter((x) => inPeriod(x.date, view));
   const before = money.entries.filter((e) => inPeriod(e.date, prev));
 
   function move(n: number) {
@@ -117,15 +129,17 @@ function MoneyScreen({ today }: { today: DateKey }) {
       </div>
 
       {money.error && <ErrorNote message={money.error} onClose={money.clearError} />}
+      {cards.error && <ErrorNote message={cards.error} onClose={cards.clearError} />}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 [&>*]:min-w-0">
         <div className="flex flex-col gap-5">
-          <Summary money={money} entries={inView} before={before} mode={mode} budget={settings.monthlyBudget ?? null} />
+          <Summary money={money} entries={inView} transfers={transfersInView} before={before} mode={mode} budget={settings.monthlyBudget ?? null} />
           <section className={card}>
             <h2 className="sr-only">{t("addTitle")}</h2>
             <EntryForm
               key={money.loaded ? "ready" : "loading"}
               categories={money.categories}
+              cards={cards.cards}
               defaultDate={showsToday ? today : view.start}
               amountRef={amountRef}
               onSave={(e) => money.addEntry(e)}
@@ -133,12 +147,21 @@ function MoneyScreen({ today }: { today: DateKey }) {
           </section>
         </div>
         <div className="flex flex-col gap-5">
+          <Cards cards={cards} onEdit={setCardForm} onTransfer={setTransfer} />
           <Bills money={money} period={month} today={today} onEdit={setBill} />
           <WhereItWent money={money} entries={inView} mode={mode} onBudgets={() => setBudgets(true)} />
         </div>
         <div className="flex flex-col gap-5">
           <Chart entries={inView} period={view} mode={mode} today={today} />
-          <Recent money={money} entries={inView} today={today} onEdit={setEditing} />
+          <Recent
+            money={money}
+            cards={cards.cards}
+            entries={inView}
+            transfers={transfersInView}
+            today={today}
+            onEdit={setEditing}
+            onEditTransfer={(x) => setTransfer({ cardId: x.card_id, direction: x.direction, transfer: x })}
+          />
         </div>
       </div>
 
@@ -146,6 +169,7 @@ function MoneyScreen({ today }: { today: DateKey }) {
         {editing && (
           <EntryForm
             categories={money.categories}
+            cards={cards.cards}
             entry={editing}
             defaultDate={editing.date}
             onSave={(e) => {
@@ -177,6 +201,43 @@ function MoneyScreen({ today }: { today: DateKey }) {
           />
         )}
       </Modal>
+      <Modal open={cardForm !== null} onClose={() => setCardForm(null)} label={t("cards")}>
+        {cardForm && (
+          <CardForm
+            card={cardForm === "new" ? null : cardForm}
+            count={cards.cards.length}
+            onSave={(c) => {
+              cards.saveCard(c);
+              setCardForm(null);
+            }}
+            onCancel={() => setCardForm(null)}
+          />
+        )}
+      </Modal>
+      <Modal open={transfer !== null} onClose={() => setTransfer(null)} label={t("transferTitle")}>
+        {transfer && (
+          <TransferForm
+            cards={cards.cards}
+            owed={cards.owed}
+            transfer={transfer.transfer}
+            initial={transfer}
+            defaultDate={showsToday ? today : view.start}
+            onSave={(x) => {
+              cards.saveTransfer(x);
+              setTransfer(null);
+            }}
+            onDelete={
+              transfer.transfer
+                ? () => {
+                    cards.removeTransfer(transfer.transfer!.id);
+                    setTransfer(null);
+                  }
+                : undefined
+            }
+            onCancel={() => setTransfer(null)}
+          />
+        )}
+      </Modal>
       <Modal open={budgets} onClose={() => setBudgets(false)} label={t("budgetsTitle")}>
         {budgets && <BudgetsForm money={money} onClose={() => setBudgets(false)} />}
       </Modal>
@@ -187,18 +248,21 @@ function MoneyScreen({ today }: { today: DateKey }) {
 function Summary({
   money,
   entries,
+  transfers,
   before,
   mode,
   budget,
 }: {
   money: MoneyApi;
   entries: MoneyEntry[];
+  transfers: MoneyTransfer[];
   before: MoneyEntry[];
   mode: "month" | "week";
   budget: number | null;
 }) {
   const t = useTranslations("Money");
-  const { income, spent, left } = totals(entries);
+  const { income, spent, onCard, fromCard, toCard, left } = totals(entries, transfers);
+  const usesCards = onCard > 0 || fromCard > 0 || toCard > 0;
   // The whole budget, or the categories' budgets added up.
   const categoryBudgets = money.categories
     .filter((c) => c.kind === "expense" && !c.archived_at)
@@ -218,11 +282,20 @@ function Summary({
       </Ring>
       <div className="flex min-w-[170px] flex-1 flex-col gap-2">
         <Line label={t("income")} value={`+${formatBaht(income)}`} className="text-sage" />
-        <Line label={t("spent")} value={formatBaht(spent)} />
+        {usesCards ? (
+          <>
+            <Line label={t("spentOwn")} value={`-${formatBaht(spent - onCard)}`} />
+            {fromCard > 0 && <Line label={t("movedFromCard")} value={`+${formatBaht(fromCard)}`} />}
+            {toCard > 0 && <Line label={t("cardPayments")} value={`-${formatBaht(toCard)}`} />}
+          </>
+        ) : (
+          <Line label={t("spent")} value={formatBaht(spent)} />
+        )}
         <div className="flex items-baseline justify-between border-t border-line pt-2">
-          <span className="font-semibold">{t("left")}</span>
+          <span className="font-semibold">{t(usesCards ? "leftOwn" : "left")}</span>
           <span className={`text-xl font-bold ${left < 0 ? "text-clay" : ""}`}>{formatBaht(left)}</span>
         </div>
+        {onCard > 0 && <Line label={t("spentOnCard")} value={formatBaht(onCard)} />}
         {change && (
           <p className="mt-1 rounded-xl bg-paper px-3 py-2 text-xs text-muted">
             ✦{" "}
@@ -242,6 +315,74 @@ function Line({ label, value, className = "" }: { label: string; value: string; 
       <span className="text-sm text-muted">{label}</span>
       <span className={`font-semibold ${className}`}>{value}</span>
     </div>
+  );
+}
+
+/** Each credit card with what it owes, kept apart from your own money. */
+function Cards({
+  cards,
+  onEdit,
+  onTransfer,
+}: {
+  cards: CardsApi;
+  onEdit: (c: MoneyCard | "new") => void;
+  onTransfer: (x: OpenTransfer) => void;
+}) {
+  const t = useTranslations("Money");
+  const list = cards.cards.filter((c) => !c.archived_at);
+  const total = list.reduce((s, c) => s + (cards.owed.get(c.id) ?? 0), 0);
+
+  return (
+    <section className={card}>
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">{t("cards")}</h2>
+        {list.length > 1 && <span className="text-xs text-muted">{t("owedTotal", { amount: formatBaht(total) })}</span>}
+      </div>
+      {list.length === 0 && <p className="py-2 text-sm text-muted">{t("noCards")}</p>}
+      <ul className="divide-y divide-line">
+        {list.map((c) => {
+          const owed = cards.owed.get(c.id) ?? c.opening_owed;
+          const used = c.credit_limit ? Math.min(100, Math.max(0, (owed / c.credit_limit) * 100)) : null;
+          return (
+            <li key={c.id} className="flex flex-col gap-2 py-3">
+              <button type="button" onClick={() => onEdit(c)} className="flex items-center gap-3 text-left">
+                <span className={`h-6 w-9 shrink-0 rounded-md ${moneyBg[categoryColor(c)]}`} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{c.name}</span>
+                  {c.credit_limit !== null && (
+                    <span className="block text-xs text-muted">{t("available", { amount: formatBaht(c.credit_limit - owed) })}</span>
+                  )}
+                </span>
+                <span className="text-right">
+                  <span className="block font-semibold">{formatBaht(Math.abs(owed))}</span>
+                  <span className="block text-xs text-muted">{t(owed < 0 ? "inCredit" : "owed")}</span>
+                </span>
+              </button>
+              {used !== null && (
+                <div className="h-1.5 overflow-hidden rounded-full bg-sage-tint">
+                  <div className={`h-full rounded-full ${used >= 90 ? "bg-clay" : moneyBg[categoryColor(c)]}`} style={{ width: `${used}%` }} />
+                </div>
+              )}
+              <div className="flex flex-wrap gap-1.5">
+                <button type="button" onClick={() => onTransfer({ cardId: c.id, direction: "from_card" })} className={smallBtn}>
+                  {t("fromCard")}
+                </button>
+                <button type="button" onClick={() => onTransfer({ cardId: c.id, direction: "to_card" })} className={smallBtn}>
+                  {t("payCard")}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <button
+        type="button"
+        onClick={() => onEdit("new")}
+        className="mt-2 h-9 w-full rounded-xl border border-dashed border-line text-sm font-medium text-sage hover:bg-sage-tint"
+      >
+        + {t("addCard")}
+      </button>
+    </section>
   );
 }
 
@@ -436,18 +577,29 @@ function Chart({ entries, period, mode, today }: { entries: MoneyEntry[]; period
 
 function Recent({
   money,
+  cards,
   entries,
+  transfers,
   today,
   onEdit,
+  onEditTransfer,
 }: {
   money: MoneyApi;
+  cards: MoneyCard[];
   entries: MoneyEntry[];
+  transfers: MoneyTransfer[];
   today: DateKey;
   onEdit: (e: MoneyEntry) => void;
+  onEditTransfer: (x: MoneyTransfer) => void;
 }) {
   const t = useTranslations("Money");
   const [all, setAll] = useState(false);
-  const shown = all ? entries : entries.slice(0, 8);
+  const rows = [
+    ...transfers.map((transfer) => ({ date: transfer.date, transfer, entry: null })),
+    ...entries.map((entry) => ({ date: entry.date, entry, transfer: null })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  const shown = all ? rows : rows.slice(0, 8);
+  const cardName = (id: string | null | undefined) => (id ? cards.find((c) => c.id === id)?.name : undefined);
   const cats = useMemo(() => new Map(money.categories.map((c) => [c.id, c])), [money.categories]);
   const day = (d: DateKey) =>
     d === today ? t("todayShort") : d === addDays(today, -1) ? t("yesterday") : formatDate(d, { month: "short", day: "numeric" });
@@ -456,15 +608,33 @@ function Recent({
     <section className={card}>
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold">{t("recent")}</h2>
-        {entries.length > 8 && (
+        {rows.length > 8 && (
           <button type="button" onClick={() => setAll(!all)} className="text-sm font-medium text-sage underline">
-            {all ? t("showLess") : t("showAll", { count: entries.length })}
+            {all ? t("showLess") : t("showAll", { count: rows.length })}
           </button>
         )}
       </div>
-      {entries.length === 0 && <p className="py-2 text-sm text-muted">{t("noEntries")}</p>}
+      {rows.length === 0 && <p className="py-2 text-sm text-muted">{t("noEntries")}</p>}
       <ul className="mt-1 divide-y divide-line">
-        {shown.map((e) => {
+        {shown.map(({ entry: e, transfer: x }) => {
+          if (x) {
+            const label = t(x.direction === "from_card" ? "movedFromCard" : "cardPayments");
+            return (
+              <li key={x.id}>
+                <button type="button" onClick={() => onEditTransfer(x)} className="flex min-h-[48px] w-full items-center gap-3 py-1.5 text-left">
+                  <span className="w-16 shrink-0 text-xs text-muted">{day(x.date)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px]">{x.note || label}</span>
+                    <span className="block truncate text-xs text-muted">
+                      ⇄ {x.note ? `${label} · ` : ""}
+                      {cardName(x.card_id)}
+                    </span>
+                  </span>
+                  <span className="font-semibold text-muted">{formatBaht(x.amount)}</span>
+                </button>
+              </li>
+            );
+          }
           const c = e.category_id ? cats.get(e.category_id) : undefined;
           return (
             <li key={e.id}>
@@ -474,7 +644,9 @@ function Recent({
                   <span className="block truncate text-[15px]">{e.note || c?.name || t(e.kind)}</span>
                   <span className="flex items-center gap-1.5 text-xs text-muted">
                     {c && <span className={`h-1.5 w-1.5 rounded-full ${moneyBg[categoryColor(c)]}`} />}
-                    {e.note ? (c?.name ?? t("noCategory")) : e.kind === "income" ? t("income") : ""}
+                    {[cardName(e.card_id), e.note ? (c?.name ?? t("noCategory")) : e.kind === "income" ? t("income") : ""]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                 </span>
                 <span className={`font-semibold ${e.kind === "income" ? "text-sage" : ""}`}>
