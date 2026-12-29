@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billDueIn, billsInPeriod, biggestChange, buckets, monthPeriod, parseAmount, periodLabel, shiftMonth, totals, type MoneyEntry } from "./money";
+import { billDueIn, billsInPeriod, biggestChange, buckets, monthPeriod, parseAmount, periodLabel, shiftMonth, totals, type MoneyEntry, type MoneyTransfer } from "./money";
 
 const e = (p: Partial<MoneyEntry>): MoneyEntry => ({
   id: Math.random().toString(),
@@ -39,8 +39,25 @@ describe("amounts", () => {
     expect(totals([e({ amount: 100 }), e({ amount: 50 }), e({ kind: "income", amount: 1000 })])).toEqual({
       income: 1000,
       spent: 150,
+      onCard: 0,
+      fromCard: 0,
+      toCard: 0,
       left: 850,
     });
+  });
+  it("keeps card spending out of own money until the card is paid", () => {
+    const list = [e({ kind: "income", amount: 1000 }), e({ amount: 100 }), e({ amount: 300, card_id: "k" })];
+    const t = (direction: MoneyTransfer["direction"], amount: number): MoneyTransfer => ({
+      id: Math.random().toString(),
+      card_id: "k",
+      date: "2026-12-10",
+      direction,
+      amount,
+      note: null,
+    });
+    expect(totals(list)).toMatchObject({ income: 1000, spent: 400, onCard: 300, left: 900 });
+    expect(totals(list, [t("from_card", 500)])).toMatchObject({ income: 1000, spent: 400, fromCard: 500, left: 1400 });
+    expect(totals(list, [t("from_card", 500), t("to_card", 800)])).toMatchObject({ spent: 400, toCard: 800, left: 600 });
   });
   it("groups spending by week", () => {
     const b = buckets([e({ date: "2026-12-02", amount: 10 }), e({ date: "2026-12-30", amount: 5 })], monthPeriod("2026-12-01"), "week");

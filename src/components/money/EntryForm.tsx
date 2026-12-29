@@ -8,16 +8,19 @@ import {
   formatBaht,
   moneyBg,
   parseAmount,
+  type MoneyCard,
   type MoneyCategory,
   type MoneyEntry,
   type MoneyKind,
 } from "@/lib/money";
+import { CardPicker } from "./CardPicker";
 
 export const moneyField = "rounded-xl border border-line bg-paper px-3 py-2 text-[15px] outline-none focus:border-sage";
 
 /** Add an expense or income, or edit one (with `entry`). */
 export function EntryForm({
   categories,
+  cards = [],
   entry,
   defaultDate,
   amountRef,
@@ -27,6 +30,7 @@ export function EntryForm({
   autoFocus,
 }: {
   categories: MoneyCategory[];
+  cards?: MoneyCard[];
   entry?: MoneyEntry;
   defaultDate: DateKey;
   amountRef?: React.Ref<HTMLInputElement>;
@@ -41,10 +45,12 @@ export function EntryForm({
   const [note, setNote] = useState(entry?.note ?? "");
   const [date, setDate] = useState<DateKey>(entry?.date ?? defaultDate);
   const [categoryId, setCategoryId] = useState<string | null>(entry?.category_id ?? null);
+  const [cardId, setCardId] = useState<string | null>(entry?.card_id ?? null);
   const [added, setAdded] = useState<string | null>(null);
 
   const value = parseAmount(amount);
   const choices = categories.filter((c) => c.kind === kind && (!c.archived_at || c.id === categoryId));
+  const hasCards = cards.some((c) => !c.archived_at || c.id === cardId);
   const ready = value !== null && date;
 
   function submit(e: React.FormEvent) {
@@ -57,6 +63,7 @@ export function EntryForm({
       date,
       category_id: categoryId,
       bill_id: entry?.bill_id ?? null,
+      card_id: kind === "expense" ? cardId : null,
     });
     if (!entry) {
       setAdded(t(kind === "income" ? "addedIncome" : "addedExpense", { amount: formatBaht(value!) }));
@@ -138,6 +145,12 @@ export function EntryForm({
           })}
         </div>
       </div>
+      {kind === "expense" && hasCards && (
+        <div className="flex flex-col gap-1.5">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t("paidWith")}</p>
+          <CardPicker cards={cards} value={cardId} onChange={setCardId} noneLabel={t("myMoney")} />
+        </div>
+      )}
       {added && (
         <p role="status" className="text-sm text-sage">
           ✓ {added}
