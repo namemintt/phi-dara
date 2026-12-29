@@ -10,7 +10,8 @@ import { CardForm } from "@/components/money/CardForm";
 import { EntryForm } from "@/components/money/EntryForm";
 import { Ring } from "@/components/money/Ring";
 import { TransferForm } from "@/components/money/TransferForm";
-import { useCards, type CardsApi } from "@/components/money/useCards";
+import { useAccounts, type AccountsApi } from "@/components/money/useAccounts";
+import { WalletForm } from "@/components/money/WalletForm";
 import { useMoney, type MoneyApi } from "@/components/money/useMoney";
 import { Modal } from "@/components/top/Modal";
 import { addDays, formatDate, startOfWeek, type DateKey } from "@/lib/dates";
@@ -32,12 +33,13 @@ import {
   type MoneyCard,
   type MoneyEntry,
   type MoneyTransfer,
+  type MoneyWallet,
   type Period,
   type TransferDirection,
 } from "@/lib/money";
 import { useToday } from "@/lib/useToday";
 
-type OpenTransfer = { cardId: string; direction: TransferDirection; transfer?: MoneyTransfer };
+type OpenTransfer = { direction: TransferDirection; cardId?: string; walletId?: string; transfer?: MoneyTransfer };
 
 const card = "rounded-[24px] border border-line bg-card p-5";
 const smallBtn = "h-8 rounded-full border border-line bg-card px-3 text-sm font-medium hover:bg-sage-tint";
@@ -63,16 +65,17 @@ function MoneyScreen({ today }: { today: DateKey }) {
   const to = [month.end, view.end].sort()[1];
 
   const money = useMoney(from, to, { seed: true });
-  const cards = useCards(from, to);
+  const accounts = useAccounts(from, to);
   const [editing, setEditing] = useState<MoneyEntry | null>(null);
   const [bill, setBill] = useState<MoneyBill | "new" | null>(null);
+  const [walletForm, setWalletForm] = useState<MoneyWallet | "new" | null>(null);
   const [cardForm, setCardForm] = useState<MoneyCard | "new" | null>(null);
   const [transfer, setTransfer] = useState<OpenTransfer | null>(null);
   const [budgets, setBudgets] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
 
   const inView = money.entries.filter((e) => inPeriod(e.date, view));
-  const transfersInView = cards.transfers.filter((x) => inPeriod(x.date, view));
+  const transfersInView = accounts.transfers.filter((x) => inPeriod(x.date, view));
   const before = money.entries.filter((e) => inPeriod(e.date, prev));
 
   function move(n: number) {
@@ -129,7 +132,7 @@ function MoneyScreen({ today }: { today: DateKey }) {
       </div>
 
       {money.error && <ErrorNote message={money.error} onClose={money.clearError} />}
-      {cards.error && <ErrorNote message={cards.error} onClose={cards.clearError} />}
+      {accounts.error && <ErrorNote message={accounts.error} onClose={accounts.clearError} />}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 [&>*]:min-w-0">
         <div className="flex flex-col gap-5">
@@ -139,7 +142,8 @@ function MoneyScreen({ today }: { today: DateKey }) {
             <EntryForm
               key={money.loaded ? "ready" : "loading"}
               categories={money.categories}
-              cards={cards.cards}
+              cards={accounts.cards}
+              wallets={accounts.wallets}
               defaultDate={showsToday ? today : view.start}
               amountRef={amountRef}
               onSave={(e) => money.addEntry(e)}
@@ -147,7 +151,8 @@ function MoneyScreen({ today }: { today: DateKey }) {
           </section>
         </div>
         <div className="flex flex-col gap-5">
-          <Cards cards={cards} onEdit={setCardForm} onTransfer={setTransfer} />
+          <Wallets accounts={accounts} onEdit={setWalletForm} onTransfer={setTransfer} />
+          <Cards cards={accounts} onEdit={setCardForm} onTransfer={setTransfer} />
           <Bills money={money} period={month} today={today} onEdit={setBill} />
           <WhereItWent money={money} entries={inView} mode={mode} onBudgets={() => setBudgets(true)} />
         </div>
@@ -155,12 +160,13 @@ function MoneyScreen({ today }: { today: DateKey }) {
           <Chart entries={inView} period={view} mode={mode} today={today} />
           <Recent
             money={money}
-            cards={cards.cards}
+            cards={accounts.cards}
+            wallets={accounts.wallets}
             entries={inView}
             transfers={transfersInView}
             today={today}
             onEdit={setEditing}
-            onEditTransfer={(x) => setTransfer({ cardId: x.card_id, direction: x.direction, transfer: x })}
+            onEditTransfer={(x) => setTransfer({ direction: x.direction, transfer: x })}
           />
         </div>
       </div>
@@ -169,7 +175,8 @@ function MoneyScreen({ today }: { today: DateKey }) {
         {editing && (
           <EntryForm
             categories={money.categories}
-            cards={cards.cards}
+            cards={accounts.cards}
+            wallets={accounts.wallets}
             entry={editing}
             defaultDate={editing.date}
             onSave={(e) => {
@@ -189,6 +196,8 @@ function MoneyScreen({ today }: { today: DateKey }) {
           <BillForm
             bill={bill === "new" ? null : bill}
             categories={money.categories}
+            wallets={accounts.wallets}
+            cards={accounts.cards}
             onSave={(b) => {
               money.saveBill(b);
               setBill(null);
@@ -201,13 +210,27 @@ function MoneyScreen({ today }: { today: DateKey }) {
           />
         )}
       </Modal>
+      <Modal open={walletForm !== null} onClose={() => setWalletForm(null)} label={t("wallets")}>
+        {walletForm && (
+          <WalletForm
+            wallet={walletForm === "new" ? null : walletForm}
+            balance={walletForm === "new" ? 0 : (accounts.balances.get(walletForm.id) ?? walletForm.opening_balance)}
+            count={accounts.wallets.length}
+            onSave={(w) => {
+              accounts.saveWallet(w);
+              setWalletForm(null);
+            }}
+            onCancel={() => setWalletForm(null)}
+          />
+        )}
+      </Modal>
       <Modal open={cardForm !== null} onClose={() => setCardForm(null)} label={t("cards")}>
         {cardForm && (
           <CardForm
             card={cardForm === "new" ? null : cardForm}
-            count={cards.cards.length}
+            count={accounts.cards.length}
             onSave={(c) => {
-              cards.saveCard(c);
+              accounts.saveCard(c);
               setCardForm(null);
             }}
             onCancel={() => setCardForm(null)}
@@ -217,19 +240,20 @@ function MoneyScreen({ today }: { today: DateKey }) {
       <Modal open={transfer !== null} onClose={() => setTransfer(null)} label={t("transferTitle")}>
         {transfer && (
           <TransferForm
-            cards={cards.cards}
-            owed={cards.owed}
+            cards={accounts.cards}
+            wallets={accounts.wallets}
+            owed={accounts.owed}
             transfer={transfer.transfer}
             initial={transfer}
             defaultDate={showsToday ? today : view.start}
             onSave={(x) => {
-              cards.saveTransfer(x);
+              accounts.saveTransfer(x);
               setTransfer(null);
             }}
             onDelete={
               transfer.transfer
                 ? () => {
-                    cards.removeTransfer(transfer.transfer!.id);
+                    accounts.removeTransfer(transfer.transfer!.id);
                     setTransfer(null);
                   }
                 : undefined
@@ -318,13 +342,62 @@ function Line({ label, value, className = "" }: { label: string; value: string; 
   );
 }
 
+/** Own money by where it sits: bank accounts, cash, … */
+function Wallets({
+  accounts,
+  onEdit,
+  onTransfer,
+}: {
+  accounts: AccountsApi;
+  onEdit: (w: MoneyWallet | "new") => void;
+  onTransfer: (x: OpenTransfer) => void;
+}) {
+  const t = useTranslations("Money");
+  const list = accounts.wallets.filter((w) => !w.archived_at);
+  const balance = (w: MoneyWallet) => accounts.balances.get(w.id) ?? w.opening_balance;
+  const total = list.reduce((s, w) => s + balance(w), 0);
+
+  return (
+    <section className={card}>
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">{t("wallets")}</h2>
+        {list.length > 1 && <span className="text-xs text-muted">{t("walletsTotal", { amount: formatBaht(total) })}</span>}
+      </div>
+      {list.length === 0 && <p className="py-2 text-sm text-muted">{t("noWallets")}</p>}
+      <ul className="divide-y divide-line">
+        {list.map((w) => (
+          <li key={w.id}>
+            <button type="button" onClick={() => onEdit(w)} className="flex min-h-[48px] w-full items-center gap-3 py-1.5 text-left">
+              <span className={`h-6 w-6 shrink-0 rounded-full ${moneyBg[categoryColor(w)]}`} />
+              <span className="min-w-0 flex-1 truncate">{w.name}</span>
+              <span className={`font-semibold ${balance(w) < 0 ? "text-clay" : ""}`}>{formatBaht(balance(w))}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {list.length > 1 && (
+        <button type="button" onClick={() => onTransfer({ direction: "between" })} className={`${smallBtn} mt-1`}>
+          ⇄ {t("betweenWallets")}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => onEdit("new")}
+        className="mt-3 h-9 w-full rounded-xl border border-dashed border-line text-sm font-medium text-sage hover:bg-sage-tint"
+      >
+        + {t("addWallet")}
+      </button>
+    </section>
+  );
+}
+
 /** Each credit card with what it owes, kept apart from your own money. */
 function Cards({
   cards,
   onEdit,
   onTransfer,
 }: {
-  cards: CardsApi;
+  cards: AccountsApi;
   onEdit: (c: MoneyCard | "new") => void;
   onTransfer: (x: OpenTransfer) => void;
 }) {
@@ -449,6 +522,8 @@ function Bills({
                       category_id: bill.category_id,
                       note: bill.name,
                       bill_id: bill.id,
+                      wallet_id: bill.wallet_id,
+                      card_id: bill.card_id,
                     })
                   }
                   className="h-7 rounded-full border border-line px-3 text-xs font-medium hover:bg-sage-tint"
@@ -578,6 +653,7 @@ function Chart({ entries, period, mode, today }: { entries: MoneyEntry[]; period
 function Recent({
   money,
   cards,
+  wallets,
   entries,
   transfers,
   today,
@@ -586,6 +662,7 @@ function Recent({
 }: {
   money: MoneyApi;
   cards: MoneyCard[];
+  wallets: MoneyWallet[];
   entries: MoneyEntry[];
   transfers: MoneyTransfer[];
   today: DateKey;
@@ -599,7 +676,14 @@ function Recent({
     ...entries.map((entry) => ({ date: entry.date, entry, transfer: null })),
   ].sort((a, b) => b.date.localeCompare(a.date));
   const shown = all ? rows : rows.slice(0, 8);
-  const cardName = (id: string | null | undefined) => (id ? cards.find((c) => c.id === id)?.name : undefined);
+  const names = new Map([...cards, ...wallets].map((a) => [a.id, a.name]));
+  const nameOf = (id: string | null | undefined) => (id ? names.get(id) : undefined);
+  /** "SCB → KTC": where the money went from and to */
+  const route = (x: MoneyTransfer) =>
+    (x.direction === "from_card" ? [x.card_id, x.wallet_id] : x.direction === "to_card" ? [x.wallet_id, x.card_id] : [x.wallet_id, x.to_wallet_id])
+      .map(nameOf)
+      .filter(Boolean)
+      .join(" → ");
   const cats = useMemo(() => new Map(money.categories.map((c) => [c.id, c])), [money.categories]);
   const day = (d: DateKey) =>
     d === today ? t("todayShort") : d === addDays(today, -1) ? t("yesterday") : formatDate(d, { month: "short", day: "numeric" });
@@ -618,7 +702,7 @@ function Recent({
       <ul className="mt-1 divide-y divide-line">
         {shown.map(({ entry: e, transfer: x }) => {
           if (x) {
-            const label = t(x.direction === "from_card" ? "movedFromCard" : "cardPayments");
+            const label = t(x.direction === "between" ? "movedBetween" : x.direction === "from_card" ? "movedFromCard" : "cardPayments");
             return (
               <li key={x.id}>
                 <button type="button" onClick={() => onEditTransfer(x)} className="flex min-h-[48px] w-full items-center gap-3 py-1.5 text-left">
@@ -627,7 +711,7 @@ function Recent({
                     <span className="block truncate text-[15px]">{x.note || label}</span>
                     <span className="block truncate text-xs text-muted">
                       ⇄ {x.note ? `${label} · ` : ""}
-                      {cardName(x.card_id)}
+                      {route(x)}
                     </span>
                   </span>
                   <span className="font-semibold text-muted">{formatBaht(x.amount)}</span>
@@ -644,7 +728,7 @@ function Recent({
                   <span className="block truncate text-[15px]">{e.note || c?.name || t(e.kind)}</span>
                   <span className="flex items-center gap-1.5 text-xs text-muted">
                     {c && <span className={`h-1.5 w-1.5 rounded-full ${moneyBg[categoryColor(c)]}`} />}
-                    {[cardName(e.card_id), e.note ? (c?.name ?? t("noCategory")) : e.kind === "income" ? t("income") : ""]
+                    {[nameOf(e.card_id ?? e.wallet_id), e.note ? (c?.name ?? t("noCategory")) : e.kind === "income" ? t("income") : ""]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>

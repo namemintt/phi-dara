@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billDueIn, billsInPeriod, biggestChange, buckets, monthPeriod, parseAmount, periodLabel, shiftMonth, totals, type MoneyEntry, type MoneyTransfer } from "./money";
+import { billDueIn, billsInPeriod, biggestChange, buckets, monthPeriod, parseAmount, parseBalance, periodLabel, shiftMonth, totals, type MoneyEntry, type MoneyTransfer } from "./money";
 
 const e = (p: Partial<MoneyEntry>): MoneyEntry => ({
   id: Math.random().toString(),
@@ -35,6 +35,11 @@ describe("amounts", () => {
     expect(parseAmount("0")).toBeNull();
     expect(parseAmount("abc")).toBeNull();
   });
+  it("parses balances", () => {
+    expect(parseBalance("-1,250.50")).toBe(-1250.5);
+    expect(parseBalance("")).toBe(0);
+    expect(parseBalance("abc")).toBeNull();
+  });
   it("adds up a period", () => {
     expect(totals([e({ amount: 100 }), e({ amount: 50 }), e({ kind: "income", amount: 1000 })])).toEqual({
       income: 1000,
@@ -50,6 +55,8 @@ describe("amounts", () => {
     const t = (direction: MoneyTransfer["direction"], amount: number): MoneyTransfer => ({
       id: Math.random().toString(),
       card_id: "k",
+      wallet_id: null,
+      to_wallet_id: null,
       date: "2026-12-10",
       direction,
       amount,
@@ -58,6 +65,8 @@ describe("amounts", () => {
     expect(totals(list)).toMatchObject({ income: 1000, spent: 400, onCard: 300, left: 900 });
     expect(totals(list, [t("from_card", 500)])).toMatchObject({ income: 1000, spent: 400, fromCard: 500, left: 1400 });
     expect(totals(list, [t("from_card", 500), t("to_card", 800)])).toMatchObject({ spent: 400, toCard: 800, left: 600 });
+    // Moving between wallets changes nothing overall.
+    expect(totals(list, [{ ...t("between", 700), card_id: null, wallet_id: "a", to_wallet_id: "b" }])).toEqual(totals(list));
   });
   it("groups spending by week", () => {
     const b = buckets([e({ date: "2026-12-02", amount: 10 }), e({ date: "2026-12-30", amount: 5 })], monthPeriod("2026-12-01"), "week");
@@ -76,7 +85,7 @@ describe("bills", () => {
     expect(billDueIn({ due_day: 28 }, monthPeriod("2026-12-17", 25))).toBe("2026-11-28");
   });
   it("knows which bills are paid", () => {
-    const bill = { id: "b1", name: "Rent", amount: 12000, category_id: null, due_day: 1, active: true };
+    const bill = { id: "b1", name: "Rent", amount: 12000, category_id: null, due_day: 1, active: true, wallet_id: null, card_id: null };
     const p = monthPeriod("2026-12-17");
     expect(billsInPeriod([bill], [], p)[0].paid).toBeNull();
     expect(billsInPeriod([bill], [e({ bill_id: "b1", date: "2026-12-02" })], p)[0].paid).not.toBeNull();
