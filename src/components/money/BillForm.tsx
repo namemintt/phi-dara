@@ -2,19 +2,24 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { categoryColor, moneyBg, parseAmount, type MoneyBill, type MoneyCategory } from "@/lib/money";
+import { categoryColor, moneyBg, parseAmount, type MoneyBill, type MoneyCard, type MoneyCategory, type MoneyWallet, type PaidWith } from "@/lib/money";
 import { moneyField } from "./EntryForm";
+import { PayPicker } from "./PayPicker";
 
 /** Add or edit a bill that comes back every month. */
 export function BillForm({
   bill,
   categories,
+  wallets,
+  cards,
   onSave,
   onDelete,
   onCancel,
 }: {
   bill: MoneyBill | null;
   categories: MoneyCategory[];
+  wallets: MoneyWallet[];
+  cards: MoneyCard[];
   onSave: (b: MoneyBill) => void;
   onDelete: (id: string) => void;
   onCancel: () => void;
@@ -24,6 +29,8 @@ export function BillForm({
   const [amount, setAmount] = useState(bill ? String(bill.amount) : "");
   const [day, setDay] = useState(String(bill?.due_day ?? 1));
   const [categoryId, setCategoryId] = useState<string | null>(bill?.category_id ?? null);
+  const [paid, setPaid] = useState<PaidWith>({ wallet_id: bill?.wallet_id ?? null, card_id: bill?.card_id ?? null });
+  const showPaid = Boolean(paid.wallet_id || paid.card_id) || [...wallets, ...cards].some((a) => !a.archived_at);
   const value = parseAmount(amount);
   const dueDay = Math.round(Number(day));
   const ready = name.trim() && value !== null && dueDay >= 1 && dueDay <= 31;
@@ -41,6 +48,7 @@ export function BillForm({
           due_day: dueDay,
           category_id: categoryId,
           active: true,
+          ...paid,
         });
       }}
       className="flex flex-col gap-4"
@@ -83,6 +91,12 @@ export function BillForm({
           })}
         </div>
       </div>
+      {showPaid && (
+        <div className="flex flex-col gap-1.5 text-sm font-medium">
+          {t("paidWith")}
+          <PayPicker wallets={wallets} cards={cards} value={paid} onChange={setPaid} />
+        </div>
+      )}
       <div className="flex items-center gap-2 pt-1">
         {bill && (
           <button type="button" onClick={() => onDelete(bill.id)} className="rounded-full px-3 py-2.5 text-sm font-medium text-clay hover:bg-clay/10">

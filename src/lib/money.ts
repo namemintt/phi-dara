@@ -25,6 +25,21 @@ export type MoneyEntry = {
   goal_id?: string | null;
   /** the credit card it was paid with; empty = own money */
   card_id?: string | null;
+  /** the wallet it came out of or went into; empty = none picked */
+  wallet_id?: string | null;
+};
+
+/** A wallet, a card, or neither. */
+export type PaidWith = { wallet_id: string | null; card_id: string | null };
+
+/** Own money in one place: a bank account, cash, … */
+export type MoneyWallet = {
+  id: string;
+  name: string;
+  color: string | null;
+  opening_balance: number;
+  sort_order: number;
+  archived_at: string | null;
 };
 
 export type MoneyCard = {
@@ -38,12 +53,17 @@ export type MoneyCard = {
   archived_at: string | null;
 };
 
-/** from_card: card → own money. to_card: paying the card. */
-export type TransferDirection = "from_card" | "to_card";
+/** from_card: card → own money. to_card: paying the card. between: wallet → wallet. */
+export type TransferDirection = "from_card" | "to_card" | "between";
 
 export type MoneyTransfer = {
   id: string;
-  card_id: string;
+  /** empty only for "between" */
+  card_id: string | null;
+  /** the own-money side, or where a "between" starts */
+  wallet_id: string | null;
+  /** where a "between" ends */
+  to_wallet_id: string | null;
   date: DateKey;
   direction: TransferDirection;
   amount: number;
@@ -57,15 +77,18 @@ export type MoneyBill = {
   category_id: string | null;
   due_day: number;
   active: boolean;
+  wallet_id: string | null;
+  card_id: string | null;
 };
 
 export type MoneySettings = { monthStartDay?: number; monthlyBudget?: number | null };
 
 export const CATEGORY_COLUMNS = "id, kind, name, color, monthly_budget, sort_order, archived_at";
-export const ENTRY_COLUMNS = "id, date, kind, amount, category_id, note, bill_id, goal_id, card_id";
+export const ENTRY_COLUMNS = "id, date, kind, amount, category_id, note, bill_id, goal_id, card_id, wallet_id";
+export const WALLET_COLUMNS = "id, name, color, opening_balance, sort_order, archived_at";
 export const CARD_COLUMNS = "id, name, color, credit_limit, opening_owed, sort_order, archived_at";
-export const TRANSFER_COLUMNS = "id, card_id, date, direction, amount, note";
-export const BILL_COLUMNS = "id, name, amount, category_id, due_day, active";
+export const TRANSFER_COLUMNS = "id, card_id, wallet_id, to_wallet_id, date, direction, amount, note";
+export const BILL_COLUMNS = "id, name, amount, category_id, due_day, active, wallet_id, card_id";
 
 export const MONEY_COLORS = ROUTINE_COLORS;
 export const moneyBg = routineBg;
@@ -102,6 +125,9 @@ export function normalizeCategory(c: MoneyCategory): MoneyCategory {
 export function normalizeCard(c: MoneyCard): MoneyCard {
   return { ...c, credit_limit: c.credit_limit === null ? null : toNumber(c.credit_limit), opening_owed: toNumber(c.opening_owed) };
 }
+export function normalizeWallet(w: MoneyWallet): MoneyWallet {
+  return { ...w, opening_balance: toNumber(w.opening_balance) };
+}
 export function normalizeTransfer(t: MoneyTransfer): MoneyTransfer {
   return { ...t, amount: toNumber(t.amount) };
 }
@@ -117,6 +143,15 @@ export function parseAmount(text: string): number | null {
   const n = Number(text.replace(/[,\s฿]/g, ""));
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
 }
+
+/** Like parseAmount, but zero, below zero and empty (0) are fine too. */
+export function parseBalance(text: string): number | null {
+  const n = Number(text.replace(/[,\s฿]/g, ""));
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
+}
+
+/** The wallet new entries start on: the first one still in use. */
+export const defaultWallet = (wallets: MoneyWallet[]) => wallets.find((w) => !w.archived_at)?.id ?? null;
 
 const daysIn = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
 
@@ -180,7 +215,7 @@ export function totals(entries: MoneyEntry[], transfers: MoneyTransfer[] = []) {
   }
   for (const t of transfers) {
     if (t.direction === "from_card") fromCard += t.amount;
-    else toCard += t.amount;
+    else if (t.direction === "to_card") toCard += t.amount;
   }
   return { income, spent, onCard, fromCard, toCard, left: income - (spent - onCard) + fromCard - toCard };
 }

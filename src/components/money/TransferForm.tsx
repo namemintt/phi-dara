@@ -3,12 +3,13 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { DateKey } from "@/lib/dates";
-import { formatBaht, parseAmount, type MoneyCard, type MoneyTransfer, type TransferDirection } from "@/lib/money";
-import { CardPicker } from "./CardPicker";
+import { defaultWallet, formatBaht, parseAmount, type MoneyCard, type MoneyTransfer, type MoneyWallet, type TransferDirection } from "@/lib/money";
+import { AccountPicker } from "./AccountPicker";
 import { moneyField } from "./EntryForm";
 
-/** Move money from a card to your own money, or pay the card. */
+/** Move money between wallets, from a card to your own money, or pay a card. */
 export function TransferForm({
+  wallets,
   cards,
   owed,
   transfer,
@@ -18,10 +19,11 @@ export function TransferForm({
   onDelete,
   onCancel,
 }: {
+  wallets: MoneyWallet[];
   cards: MoneyCard[];
   owed: Map<string, number>;
   transfer?: MoneyTransfer;
-  initial: { cardId: string; direction: TransferDirection };
+  initial: { direction: TransferDirection; cardId?: string; walletId?: string };
   defaultDate: DateKey;
   onSave: (t: MoneyTransfer) => void;
   onDelete?: () => void;
@@ -29,13 +31,25 @@ export function TransferForm({
 }) {
   const t = useTranslations("Money");
   const [direction, setDirection] = useState<TransferDirection>(transfer?.direction ?? initial.direction);
-  const [cardId, setCardId] = useState(transfer?.card_id ?? initial.cardId);
+  const openWallets = wallets.filter((w) => !w.archived_at);
+  const openCards = cards.filter((c) => !c.archived_at);
+  const [cardId, setCardId] = useState<string | null>(transfer?.card_id ?? initial.cardId ?? openCards[0]?.id ?? null);
+  const [walletId, setWalletId] = useState<string | null>(transfer ? transfer.wallet_id : (initial.walletId ?? defaultWallet(wallets)));
+  const [toWalletId, setToWalletId] = useState<string | null>(
+    transfer?.to_wallet_id ?? openWallets.find((w) => w.id !== (initial.walletId ?? defaultWallet(wallets)))?.id ?? null,
+  );
   const [amount, setAmount] = useState(transfer ? String(transfer.amount) : "");
   const [date, setDate] = useState<DateKey>(transfer?.date ?? defaultDate);
   const [note, setNote] = useState(transfer?.note ?? "");
   const value = parseAmount(amount);
-  const ready = value !== null && date;
-  const due = owed.get(cardId) ?? 0;
+  const between = direction === "between";
+  const directions = (["between", "from_card", "to_card"] as const).filter(
+    (d) => d === transfer?.direction || (d === "between" ? openWallets.length > 1 : openCards.length > 0),
+  );
+  const sides = between ? walletId && toWalletId && walletId !== toWalletId : cardId;
+  const ready = value !== null && date && sides;
+  const due = (cardId && owed.get(cardId)) || 0;
+  const showWallet = openWallets.length > 0 || Boolean(walletId);
 
   return (
     <form
@@ -44,7 +58,9 @@ export function TransferForm({
         if (!ready) return;
         onSave({
           id: transfer?.id ?? crypto.randomUUID(),
-          card_id: cardId,
+          card_id: between ? null : cardId,
+          wallet_id: walletId,
+          to_wallet_id: between ? toWalletId : null,
           direction,
           amount: value!,
           date,
@@ -54,8 +70,8 @@ export function TransferForm({
       className="flex flex-col gap-4"
     >
       <h2 className="text-xl font-bold tracking-tight">{transfer ? t("editTransfer") : t("transferTitle")}</h2>
-      <div role="tablist" className="flex self-start rounded-full bg-paper p-0.5">
-        {(["from_card", "to_card"] as const).map((d) => (
+      <div role="tablist" className="flex flex-wrap self-start rounded-[20px] bg-paper p-0.5">
+        {directions.map((d) => (
           <button
             key={d}
             type="button"
@@ -64,15 +80,29 @@ export function TransferForm({
             onClick={() => setDirection(d)}
             className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${direction === d ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
           >
-            {t(d === "from_card" ? "fromCard" : "payCard")}
+            {t(d === "between" ? "betweenWallets" : d === "from_card" ? "fromCard" : "payCard")}
           </button>
         ))}
       </div>
-      <p className="-mt-1 text-sm text-muted">{t(direction === "from_card" ? "fromCardHint" : "payCardHint")}</p>
-      <div className="flex flex-col gap-1.5 text-sm font-medium">
-        {t("card")}
-        <CardPicker cards={cards} value={cardId} onChange={(id) => id && setCardId(id)} />
-      </div>
+      <p className="-mt-1 text-sm text-muted">{t(between ? "betweenHint" : direction === "from_card" ? "fromCardHint" : "payCardHint")}</p>
+      {!between && (
+        <div className="flex flex-col gap-1.5 text-sm font-medium">
+          {t("card")}
+          <AccountPicker card accounts={cards} value={cardId} onChange={setCardId} />
+        </div>
+      )}
+      {(between || showWallet) && (
+        <div className="flex flex-col gap-1.5 text-sm font-medium">
+          {t(direction === "from_card" ? "intoWallet" : "fromWallet")}
+          <AccountPicker accounts={wallets} value={walletId} onChange={setWalletId} noneLabel={between ? undefined : t("noWallet")} />
+        </div>
+      )}
+      {between && (
+        <div className="flex flex-col gap-1.5 text-sm font-medium">
+          {t("intoWallet")}
+          <AccountPicker accounts={wallets.filter((w) => w.id !== walletId)} value={toWalletId} onChange={setToWalletId} />
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           {t("amount")}

@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { DateKey } from "@/lib/dates";
 import {
   categoryColor,
+  defaultWallet,
   formatBaht,
   moneyBg,
   parseAmount,
@@ -12,8 +13,10 @@ import {
   type MoneyCategory,
   type MoneyEntry,
   type MoneyKind,
+  type MoneyWallet,
+  type PaidWith,
 } from "@/lib/money";
-import { CardPicker } from "./CardPicker";
+import { PayPicker } from "./PayPicker";
 
 export const moneyField = "rounded-xl border border-line bg-paper px-3 py-2 text-[15px] outline-none focus:border-sage";
 
@@ -21,6 +24,7 @@ export const moneyField = "rounded-xl border border-line bg-paper px-3 py-2 text
 export function EntryForm({
   categories,
   cards = [],
+  wallets = [],
   entry,
   defaultDate,
   amountRef,
@@ -31,6 +35,7 @@ export function EntryForm({
 }: {
   categories: MoneyCategory[];
   cards?: MoneyCard[];
+  wallets?: MoneyWallet[];
   entry?: MoneyEntry;
   defaultDate: DateKey;
   amountRef?: React.Ref<HTMLInputElement>;
@@ -45,12 +50,19 @@ export function EntryForm({
   const [note, setNote] = useState(entry?.note ?? "");
   const [date, setDate] = useState<DateKey>(entry?.date ?? defaultDate);
   const [categoryId, setCategoryId] = useState<string | null>(entry?.category_id ?? null);
-  const [cardId, setCardId] = useState<string | null>(entry?.card_id ?? null);
+  // Empty until they pick, so the first wallet shows once it has loaded.
+  const [picked, setPicked] = useState<PaidWith | null>(
+    entry ? { wallet_id: entry.wallet_id ?? null, card_id: entry.card_id ?? null } : null,
+  );
   const [added, setAdded] = useState<string | null>(null);
 
   const value = parseAmount(amount);
   const choices = categories.filter((c) => c.kind === kind && (!c.archived_at || c.id === categoryId));
-  const hasCards = cards.some((c) => !c.archived_at || c.id === cardId);
+  const fallback: PaidWith = { wallet_id: defaultWallet(wallets), card_id: null };
+  // Income can't go onto a card.
+  const paid = !picked || (kind === "income" && picked.card_id) ? fallback : picked;
+  const showPaid =
+    Boolean(paid.wallet_id || paid.card_id) || wallets.some((w) => !w.archived_at) || (kind === "expense" && cards.some((c) => !c.archived_at));
   const ready = value !== null && date;
 
   function submit(e: React.FormEvent) {
@@ -63,7 +75,7 @@ export function EntryForm({
       date,
       category_id: categoryId,
       bill_id: entry?.bill_id ?? null,
-      card_id: kind === "expense" ? cardId : null,
+      ...paid,
     });
     if (!entry) {
       setAdded(t(kind === "income" ? "addedIncome" : "addedExpense", { amount: formatBaht(value!) }));
@@ -145,10 +157,10 @@ export function EntryForm({
           })}
         </div>
       </div>
-      {kind === "expense" && hasCards && (
+      {showPaid && (
         <div className="flex flex-col gap-1.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t("paidWith")}</p>
-          <CardPicker cards={cards} value={cardId} onChange={setCardId} noneLabel={t("myMoney")} />
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t(kind === "income" ? "receivedIn" : "paidWith")}</p>
+          <PayPicker wallets={wallets} cards={kind === "expense" ? cards : undefined} value={paid} onChange={setPicked} />
         </div>
       )}
       {added && (

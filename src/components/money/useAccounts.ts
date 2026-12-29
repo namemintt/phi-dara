@@ -8,20 +8,25 @@ import type { DateKey } from "@/lib/dates";
 import {
   CARD_COLUMNS,
   TRANSFER_COLUMNS,
+  WALLET_COLUMNS,
   normalizeCard,
   normalizeTransfer,
+  normalizeWallet,
   toNumber,
   type MoneyCard,
   type MoneyTransfer,
+  type MoneyWallet,
 } from "@/lib/money";
 
 type Res = PromiseLike<{ error: { message: string } | null }>;
 
-/** Credit cards, what each owes now, and the transfers between `from` and `to` (inclusive). */
-export function useCards(from: DateKey, to: DateKey) {
+/** Wallets and credit cards, what each holds or owes now, and the transfers between `from` and `to` (inclusive). */
+export function useAccounts(from: DateKey, to: DateKey) {
   const supabase = useMemo(() => (supabaseConfigured ? createClient() : null), []);
   const [cards, setCards] = useState<MoneyCard[]>([]);
   const [owed, setOwed] = useState<Map<string, number>>(new Map());
+  const [wallets, setWallets] = useState<MoneyWallet[]>([]);
+  const [balances, setBalances] = useState<Map<string, number>>(new Map());
   const [transfers, setTransfers] = useState<MoneyTransfer[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -46,15 +51,19 @@ export function useCards(from: DateKey, to: DateKey) {
         .lte("date", to)
         .order("date", { ascending: false })
         .order("created_at", { ascending: false }),
-    ]).then(([c, b, tr]) => {
+      supabase.from("money_wallets").select(WALLET_COLUMNS).order("sort_order"),
+      supabase.from("money_wallet_balances").select("wallet_id, balance"),
+    ]).then(([c, b, tr, w, wb]) => {
       if (cancelled) return;
-      const err = c.error ?? b.error ?? tr.error;
+      const err = c.error ?? b.error ?? tr.error ?? w.error ?? wb.error;
       if (err) {
         setError(err.message);
         return;
       }
       setCards(((c.data ?? []) as MoneyCard[]).map(normalizeCard));
       setOwed(new Map(((b.data ?? []) as { card_id: string; owed: unknown }[]).map((x) => [x.card_id, toNumber(x.owed)])));
+      setWallets(((w.data ?? []) as MoneyWallet[]).map(normalizeWallet));
+      setBalances(new Map(((wb.data ?? []) as { wallet_id: string; balance: unknown }[]).map((x) => [x.wallet_id, toNumber(x.balance)])));
       setTransfers(((tr.data ?? []) as MoneyTransfer[]).map(normalizeTransfer));
     });
     return () => {
@@ -62,7 +71,7 @@ export function useCards(from: DateKey, to: DateKey) {
     };
   }, [supabase, from, to, reloadKey]);
 
-  // Amounts owed are added up by the database, so every save ends in a reload.
+  // Balances and amounts owed are added up by the database, so every save ends in a reload.
   const check = useCallback(async (res: Res) => {
     const { error } = await res;
     if (error) {
@@ -77,6 +86,14 @@ export function useCards(from: DateKey, to: DateKey) {
     (card: MoneyCard) => {
       setCards((list) => (list.some((c) => c.id === card.id) ? list.map((c) => (c.id === card.id ? card : c)) : [...list, card]));
       if (supabase) check(supabase.from("money_cards").upsert(card));
+    },
+    [supabase, check],
+  );
+
+  const saveWallet = useCallback(
+    (wallet: MoneyWallet) => {
+      setWallets((list) => (list.some((w) => w.id === wallet.id) ? list.map((w) => (w.id === wallet.id ? wallet : w)) : [...list, wallet]));
+      if (supabase) check(supabase.from("money_wallets").upsert(wallet));
     },
     [supabase, check],
   );
@@ -101,7 +118,7 @@ export function useCards(from: DateKey, to: DateKey) {
     [supabase, check],
   );
 
-  return { cards, owed, transfers, error, clearError: () => setError(null), saveCard, saveTransfer, removeTransfer };
+  return { wallets, balances, cards, owed, transfers, error, clearError: () => setError(null), saveWallet, saveCard, saveTransfer, removeTransfer };
 }
 
-export type CardsApi = ReturnType<typeof useCards>;
+export type AccountsApi = ReturnType<typeof useAccounts>;
